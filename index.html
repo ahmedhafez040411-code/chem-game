@@ -42,8 +42,8 @@ button{font:inherit;color:var(--ink);background:none;border:none;cursor:pointer}
 
 <style>
 .setup{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px}
-.seg button{border-radius:999px;padding:6px 16px;font-size:13px;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;justify-content:center;border:1px solid var(--line);border-radius:22px;padding:3px;gap:3px;max-width:100%}
+.seg button{border-radius:999px;padding:6px 14px;font-size:13px;color:var(--muted);white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--surface2);color:var(--ink)}
 .solid{background:var(--accent);color:var(--accentInk);border-radius:999px;padding:9px 22px;font-size:14px;font-weight:600}
 .solid:hover{opacity:.88}
@@ -59,9 +59,12 @@ button{font:inherit;color:var(--ink);background:none;border:none;cursor:pointer}
       <button id="p1" aria-pressed="true">Solo</button>
       <button id="p2" aria-pressed="false">Two players</button>
     </div>
-    <div class="seg">
-      <button id="mChem" aria-pressed="true">Chemistry unit</button>
-      <button id="mRev" aria-pressed="false">Full course review</button>
+    <div class="seg" id="modeRow">
+      <button data-mode="bio" aria-pressed="false">Biology</button>
+      <button data-mode="phy" aria-pressed="false">Optics</button>
+      <button data-mode="cli" aria-pressed="false">Climate</button>
+      <button data-mode="che" aria-pressed="true">Chemistry</button>
+      <button data-mode="full" aria-pressed="false">Full course</button>
     </div>
     <button class="solid" id="start">Start</button>
     <button class="quiet" id="reset">Reset</button>
@@ -205,9 +208,9 @@ footer{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}
 </section>
 
 <section class="panel">
-  <div class="eyebrow" style="margin-bottom:12px">Extra, full course review set</div>
+  <div class="eyebrow" style="margin-bottom:12px">Practice test bank, all eighty questions</div>
   <details>
-    <summary>Show the four unit review questions with answers</summary>
+    <summary>Show every practice question with its answer</summary>
     <div class="ans" id="revlist"></div>
   </details>
 </section>
@@ -247,36 +250,99 @@ const CHEM=[
 {u:"acid",ref:"15b",type:"mc",q:"In that reaction, what salt forms and what is the pH of the solution when equal amounts of equal strength acid and base are mixed?",o:["Sodium chloride, pH 7","Sodium hydroxide, pH 7","Sodium chloride, pH 3","Sodium chlorate, pH 10"],a:0,e:"The salt is sodium chloride. A complete neutralization of equal amounts of a strong acid and a strong base leaves a neutral solution at pH 7."}
 ];
 
-const REVIEW=[
-{u:"bio",ref:"1",type:"self",q:"Name three organelles found in plant cells but not in most animal cells and describe the role of each.",ans:"Cell wall: a rigid layer outside the membrane that supports the cell and keeps its shape.\nChloroplast: contains chlorophyll and carries out photosynthesis.\nLarge central vacuole: stores water and nutrients and creates turgor pressure that keeps the plant firm."},
-{u:"bio",ref:"2",type:"mc",q:"In which stage of mitosis are chromosomes aligned at the equator of the cell?",o:["Prophase","Metaphase","Anaphase","Telophase"],a:1,e:"Metaphase. The chromosomes line up along the metaphase plate before the spindle fibres pull them apart."},
-{u:"bio",ref:"3",type:"self",q:"Describe how the circulatory, respiratory and digestive systems interact to provide the materials for cellular respiration.",ans:"The digestive system breaks food down into glucose, which is absorbed into the blood through the small intestine.\nThe respiratory system takes in oxygen, which diffuses across the alveoli into the blood.\nThe circulatory system carries that glucose and oxygen to every cell, then carries the carbon dioxide and water waste back to the lungs and kidneys."},
-{u:"bio",ref:"4a",type:"mc",q:"200 cells are viewed under a microscope and 150 are in interphase. What percentage are in interphase?",o:["50 percent","65 percent","75 percent","85 percent"],a:2,e:"150 divided by 200 equals 0.75, which is 75 percent."},
-{u:"bio",ref:"4b",type:"mc",q:"The cell cycle takes 24 hours and 75 percent of cells are in interphase. How long is spent in interphase?",o:["12 hours","16 hours","18 hours","20 hours"],a:2,e:"0.75 times 24 hours equals 18 hours."},
-{u:"bio",ref:"4c",type:"self",q:"Why is the majority of the cell cycle spent in interphase?",ans:"Interphase is when the cell does nearly all of its work. It grows, carries out its normal functions, makes proteins and organelles, and copies its DNA so each daughter cell gets a full set. Division itself is a short final step by comparison."},
-{u:"phy",ref:"5",type:"mc",q:"Which electromagnetic wave has the greatest frequency?",o:["Radio waves","Infrared waves","Visible light","Gamma rays"],a:3,e:"Gamma rays sit at the top of the electromagnetic spectrum, with the shortest wavelength and the highest frequency and energy."},
-{u:"phy",ref:"6a",type:"mc",q:"An object sits 30 cm in front of a converging lens with a focal length of 10 cm. Calculate the image distance.",o:["7.5 cm","15 cm","20 cm","40 cm"],a:1,e:"Using 1 over f equals 1 over do plus 1 over di: 1 over 10 minus 1 over 30 equals 1 over 15, so di equals 15 cm."},
-{u:"phy",ref:"6b",type:"mc",q:"Same lens, object at 30 cm and image at 15 cm. Calculate the magnification.",o:["minus 0.5","plus 0.5","minus 2.0","plus 2.0"],a:0,e:"m equals minus di over do, which is minus 15 over 30, or minus 0.5. The negative sign means inverted and the size means half as tall."},
-{u:"phy",ref:"6c",type:"self",q:"Describe that image using the SALT characteristics.",ans:"Size: smaller than the object, half its height.\nAttitude: inverted.\nLocation: on the opposite side of the lens, between F and 2F.\nType: real, so it can be projected on a screen."},
-{u:"phy",ref:"7a",type:"mc",q:"Light passes from air into glass with a refractive index of 1.50. In what direction does it bend?",o:["Toward the normal","Away from the normal","It does not bend","It reflects completely"],a:0,e:"Glass is the denser medium, so the light slows down and bends toward the normal."},
-{u:"phy",ref:"7b",type:"mc",q:"Calculate the speed of light in glass with a refractive index of 1.50.",o:["1.5 times 10 to the 8 m/s","2.0 times 10 to the 8 m/s","3.0 times 10 to the 8 m/s","4.5 times 10 to the 8 m/s"],a:1,e:"v equals c over n, which is 3.00 times 10 to the 8 divided by 1.50, giving 2.00 times 10 to the 8 m/s."},
-{u:"phy",ref:"7c",type:"self",q:"Explain why refraction happens.",ans:"Light travels at different speeds in different media. When a wave meets the boundary at an angle, one side of the wave front enters the new medium and changes speed before the other side does. That difference swings the wave front around, so the light changes direction."},
-{u:"phy",ref:"8",type:"mc",q:"Which statement about myopia and hyperopia is correct?",o:["Myopia is farsighted and needs a convex lens","Myopia is nearsighted and needs a concave lens","Hyperopia is nearsighted and needs a concave lens","Both are corrected with concave lenses"],a:1,e:"Myopia is nearsightedness, where the image forms in front of the retina, so a concave diverging lens is used. Hyperopia is farsightedness, corrected with a convex converging lens."},
-{u:"cli",ref:"9",type:"mc",q:"Which of the following is an example of a positive feedback in climate change?",o:["Planting trees","Ice melting and revealing darker sea that absorbs more heat","Use of renewable energy sources","Decreased use of fossil fuels"],a:1,e:"Melting ice exposes dark ocean, which absorbs more heat than the reflective ice did, which melts more ice. The effect reinforces itself."},
-{u:"cli",ref:"10",type:"self",q:"Explain the difference between the natural and enhanced greenhouse effects, and give two human activities that cause the enhanced version.",ans:"Natural greenhouse effect: gases such as water vapour, carbon dioxide and methane trap part of the infrared radiation leaving Earth, keeping the planet roughly 33 degrees warmer than it would otherwise be.\nEnhanced greenhouse effect: human activity adds extra greenhouse gases, so more heat is trapped and average temperatures rise.\nTwo causes: burning fossil fuels for electricity and transport, and deforestation."},
-{u:"cli",ref:"11",type:"self",q:"Give two reasons Canada has relatively high per capita greenhouse gas emissions.",ans:"Cold climate and great distances: buildings need months of heating, and people and goods travel long distances, which burns a lot of fuel.\nA resource based economy: oil, gas and mining are energy intensive, and those emissions are divided among a fairly small population."},
-{u:"cli",ref:"12",type:"self",q:"Compare nuclear energy and solar energy. Give one pro and one con for each.",ans:"Nuclear pro: steady, very large output around the clock with almost no greenhouse gas while running.\nNuclear con: radioactive waste that stays dangerous for thousands of years, plus high cost and accident risk.\nSolar pro: renewable and clean while running, with low operating costs.\nSolar con: it only works when the sun shines, so it needs storage or backup, and it takes a large area."},
-{u:"che",ref:"13a",type:"mc",q:"Give the correct chemical name for FeCl3.",o:["Iron chloride","Iron(II) chloride","Iron(III) chloride","Triiron chloride"],a:2,e:"Three chloride ions carry 3 minus, so the single iron ion must be 3 plus, giving iron(III) chloride."},
-{u:"che",ref:"13b",type:"mc",q:"Give the correct chemical formula for calcium nitrate.",o:["CaNO3","Ca(NO3)2","Ca2NO3","Ca(NO2)2"],a:1,e:"Calcium is 2 plus and nitrate is 1 minus, so two nitrate ions are needed."},
-{u:"che",ref:"13c",type:"mc",q:"Give the correct chemical name for N2O4.",o:["Nitrogen oxide","Nitrogen(IV) oxide","Dinitrogen tetroxide","Tetranitrogen dioxide"],a:2,e:"Two nonmetals means prefix naming: dinitrogen tetroxide."},
-{u:"che",ref:"13d",type:"mc",q:"Give the correct chemical formula for aluminum oxide.",o:["AlO","Al2O3","Al3O2","AlO2"],a:1,e:"Aluminum is 3 plus and oxide is 2 minus, so crossing the charges gives Al2O3."},
-{u:"che",ref:"14a",type:"mc",q:"Balance and classify: Mg + O2 gives MgO",o:["2 Mg + O2 gives 2 MgO, synthesis","Mg + O2 gives MgO2, synthesis","2 Mg + O2 gives 2 MgO, decomposition","Mg + 2 O2 gives MgO, combustion"],a:0,e:"Two elements combine into one compound, which is synthesis."},
-{u:"che",ref:"14b",type:"mc",q:"Balance and classify: C3H8 + O2 gives CO2 + H2O",o:["C3H8 + 3 O2 gives 3 CO2 + 4 H2O, combustion","C3H8 + 5 O2 gives 3 CO2 + 4 H2O, combustion","C3H8 + 5 O2 gives 3 CO2 + 4 H2O, synthesis","2 C3H8 + 7 O2 gives 6 CO2 + 8 H2O, combustion"],a:1,e:"A hydrocarbon burning in oxygen is combustion, and balancing needs 5 O2."},
-{u:"che",ref:"14c",type:"mc",q:"Balance and classify: Zn + HCl gives ZnCl2 + H2",o:["Zn + HCl gives ZnCl2 + H2, synthesis","Zn + 2 HCl gives ZnCl2 + H2, single displacement","2 Zn + 2 HCl gives 2 ZnCl2 + H2, double displacement","Zn + 2 HCl gives ZnCl2 + 2 H2, single displacement"],a:1,e:"Zinc replaces the hydrogen in the acid, which is single displacement."},
-{u:"che",ref:"14d",type:"mc",q:"Balance and classify: H2O gives H2 + O2",o:["H2O gives H2 + O2, decomposition","2 H2O gives 2 H2 + O2, decomposition","2 H2O gives H2 + 2 O2, decomposition","2 H2O gives 2 H2 + O2, single displacement"],a:1,e:"One compound breaks into two elements, which is decomposition."},
-{u:"che",ref:"15a",type:"mc",q:"Solution A has a pH of 3 and solution B has a pH of 6. Which is more acidic?",o:["Solution A","Solution B","They are equally acidic","Neither is acidic"],a:0,e:"The lower the pH, the more acidic the solution."},
-{u:"che",ref:"15b",type:"mc",q:"How many times higher is the hydrogen ion concentration in a pH 3 solution than in a pH 6 solution?",o:["3 times","30 times","100 times","1000 times"],a:3,e:"The scale is logarithmic, so three pH units is 10 times 10 times 10, which is 1000 times."}
-];
+
+const BANKS={
+bio:{label:"Biology",cats:{cell:{name:"Cells",c:"var(--bio)"},cycle:{name:"Cell cycle",c:"var(--phy)"},sys:{name:"Body systems",c:"var(--cli)"},tis:{name:"Tissues and plants",c:"var(--che)"}},cards:[
+{u:"cell",ref:"B1",q:"Which organelle is involved in ATP production by cellular respiration?",o:["Nucleus","Ribosome","Mitochondrion","Golgi apparatus"],a:2,e:"The mitochondrion is where aerobic cellular respiration happens, which is why it is called the powerhouse of the cell."},
+{u:"cell",ref:"B2",q:"What in a plant cell is responsible for turgor?",o:["Cell membrane","Large central vacuole","Nucleus","Ribosome"],a:1,e:"The large central vacuole fills with water and presses outward on the cell wall. That pressure is turgor, and losing it is why plants wilt."},
+{u:"cell",ref:"B3",q:"A microscope has a 10x eyepiece and a 40x objective. What is the total magnification?",o:["40x","50x","100x","400x"],a:3,e:"Total magnification is the eyepiece multiplied by the objective, so 10 times 40 gives 400x."},
+{u:"cycle",ref:"B4",q:"During which phase of the cell cycle is DNA synthesised?",o:["Interphase","Metaphase","Anaphase","Telophase"],a:0,e:"DNA is copied during the S phase, which sits inside interphase. The other three are stages of mitosis itself."},
+{u:"cycle",ref:"B5",q:"During which phase of mitosis do sister chromatids separate?",o:["Prophase","Metaphase","Anaphase","Telophase"],a:2,e:"In anaphase the spindle fibres pull the sister chromatids apart to opposite poles of the cell."},
+{u:"cycle",ref:"B6",q:"150 out of 200 cells observed were in interphase. If the cell cycle is 24 hours long, how long is interphase?",o:["6 hours","12 hours","18 hours","20 hours"],a:2,e:"150 divided by 200 is 75 percent, and 75 percent of 24 hours is 18 hours."},
+{u:"cycle",ref:"B7",q:"What is metastasis?",o:["Formation of healthy tissue","Spread of cancer to other areas in the body","Repairs to damaged DNA","Formation of a benign tumour"],a:1,e:"Metastasis is when cancer cells break away from the original tumour and start new tumours elsewhere. It is what makes a tumour malignant rather than benign."},
+{u:"sys",ref:"B8",q:"Which of the following produces bile?",o:["Stomach","Gallbladder","Pancreas","Liver"],a:3,e:"The liver produces bile. The gallbladder only stores it and releases it into the small intestine."},
+{u:"sys",ref:"B9",q:"What is the role of the villi in the small intestine?",o:["To increase surface area for absorption","To produce hydrochloric acid","To store bile","To transport food by peristalsis"],a:0,e:"Villi are tiny finger shaped folds that massively increase the surface area, so more nutrients can be absorbed into the blood."},
+{u:"sys",ref:"B10",q:"Which blood vessel carries oxygenated blood from the lungs to the heart?",o:["Pulmonary artery","Vena cava","Pulmonary vein","Aorta"],a:2,e:"The pulmonary vein is the exception to the rule that veins carry deoxygenated blood. It returns oxygen rich blood from the lungs to the left atrium."},
+{u:"sys",ref:"B11",q:"What happens to the diaphragm during inhalation?",o:["It relaxes and moves up","It contracts and moves flat","It stops moving","It contracts and becomes dome shaped"],a:1,e:"The diaphragm contracts and flattens, which increases the volume of the chest cavity, drops the pressure inside and pulls air in."},
+{u:"tis",ref:"B12",q:"What attaches a muscle to a bone?",o:["Ligaments","Cartilage","Capillaries","Tendons"],a:3,e:"Tendons join muscle to bone. Ligaments are the ones that join bone to bone."},
+{u:"tis",ref:"B13",q:"Which part of a neuron carries signals away from the cell body?",o:["Axon","Dendrite","Nucleus","Synapse"],a:0,e:"The axon carries the impulse away from the cell body. Dendrites do the opposite and bring signals in."},
+{u:"tis",ref:"B14",q:"Which division of the nervous system is involved in the fight or flight response?",o:["Somatic","Parasympathetic","Sympathetic","Sensory"],a:2,e:"The sympathetic division raises heart rate and breathing for fight or flight. The parasympathetic division calms the body back down afterwards."},
+{u:"tis",ref:"B15",q:"Which plant tissue transports water and dissolved minerals from the roots?",o:["Phloem","Xylem","Dermal tissue","Ground tissue"],a:1,e:"Xylem carries water and minerals upward from the roots. Phloem carries sugars made in the leaves to the rest of the plant."}
+]},
+phy:{label:"Optics",cats:{light:{name:"Light and waves",c:"var(--bio)"},mir:{name:"Mirrors",c:"var(--phy)"},ref:{name:"Refraction",c:"var(--cli)"},lens:{name:"Lenses and vision",c:"var(--che)"}},cards:[
+{u:"light",ref:"P1",q:"Which type of electromagnetic wave has the highest frequency?",o:["Radio waves","Microwaves","Infrared waves","Gamma rays"],a:3,e:"Gamma rays sit at the far end of the spectrum with the shortest wavelength, so they carry the highest frequency and the most energy."},
+{u:"light",ref:"P2",q:"Which colour in the visible spectrum has the longest wavelength?",o:["Red","Violet","Blue","Green"],a:0,e:"Red is at the long wavelength end of visible light and violet is at the short end."},
+{u:"light",ref:"P3",q:"In a glow stick, light is produced by:",o:["Incandescence","Fluorescence","Chemiluminescence","Electric discharge"],a:2,e:"Snapping the stick mixes two chemicals, and the reaction releases energy as light rather than heat. That is chemiluminescence."},
+{u:"light",ref:"P4",q:"What is the frequency of light with a wavelength of 600 nm?",o:["2.0 x 10^8 Hz","5.0 x 10^14 Hz","1.8 x 10^11 Hz","3.0 x 10^8 Hz"],a:1,e:"Use c equals f times lambda. Dividing 3.0 x 10^8 m/s by 600 x 10^-9 m gives 5.0 x 10^14 Hz."},
+{u:"mir",ref:"P5",q:"A light ray hits a mirror at 35 degrees to the normal. What is the angle of reflection?",o:["55 degrees","70 degrees","25 degrees","35 degrees"],a:3,e:"The law of reflection says the angle of reflection equals the angle of incidence, and both are measured from the normal."},
+{u:"mir",ref:"P6",q:"What are the characteristics of an image formed in a plane mirror?",o:["Smaller, inverted and real","The same size, upright and virtual","Larger, upright and real","The same size, inverted and real"],a:1,e:"A flat mirror gives an image the same size as the object, upright, and virtual, since the light only appears to come from behind the mirror."},
+{u:"mir",ref:"P7",q:"If an object is placed past the centre of curvature of a concave mirror, what type of image is formed?",o:["Smaller, inverted and real","Larger, upright and virtual","Same size, upright and real","Smaller, upright and virtual"],a:0,e:"Beyond C the image lands between F and C, and it comes out smaller, inverted and real."},
+{u:"mir",ref:"P8",q:"A concave mirror has a focal length of 12 cm. What is its radius of curvature?",o:["6 cm","12 cm","24 cm","36 cm"],a:2,e:"The radius of curvature is twice the focal length, so 2 times 12 gives 24 cm."},
+{u:"mir",ref:"P9",q:"An object is placed 30 cm in front of a concave mirror with a focal length of 10 cm. How far is the image from the mirror?",o:["10 cm","20 cm","30 cm","15 cm"],a:3,e:"Using 1 over f equals 1 over do plus 1 over di: 1 over 10 minus 1 over 30 is 1 over 15, so the image is 15 cm away."},
+{u:"ref",ref:"P10",q:"When light moves from air to glass at an angle other than 0 degrees, what happens?",o:["Light speeds up and bends away from the normal","Light slows down and bends towards the normal","The frequency of the light increases","The speed of light remains the same"],a:1,e:"Glass is the denser medium, so the light slows down, and slowing down at an angle bends the ray toward the normal."},
+{u:"ref",ref:"P11",q:"If the refractive index of glass is 1.50, what is the speed of light in glass?",o:["2.0 x 10^8 m/s","4.5 x 10^8 m/s","1.5 x 10^8 m/s","3.0 x 10^8 m/s"],a:0,e:"v equals c over n, so 3.0 x 10^8 divided by 1.50 gives 2.0 x 10^8 m/s."},
+{u:"ref",ref:"P12",q:"What is the approximate critical angle for light going from glass to air?",o:["25 degrees","60 degrees","42 degrees","90 degrees"],a:2,e:"For glass with an index near 1.5 the critical angle is about 42 degrees. Past that angle the light is totally internally reflected instead of leaving the glass."},
+{u:"lens",ref:"P13",q:"If an object is placed between a converging lens and its focal point, what type of image is formed?",o:["Smaller, inverted and real","Same size and real","Larger, inverted and real","Larger, upright and virtual"],a:3,e:"Inside the focal point the rays never cross, so you get a magnified upright virtual image. That is how a magnifying glass works."},
+{u:"lens",ref:"P14",q:"An object is placed 20 cm in front of a converging lens with a focal length of 10 cm. What is the magnification?",o:["2","-1","-2","0.5"],a:1,e:"At exactly twice the focal length the image forms at 2F on the other side, the same size but inverted, so the magnification is -1."},
+{u:"lens",ref:"P15",q:"What type of lens is used to correct myopia?",o:["Diverging lens","Converging lens","Magnifying lens","No lens"],a:0,e:"In myopia the image forms in front of the retina, so a diverging concave lens spreads the light out and pushes the focus back onto the retina."}
+]},
+cli:{label:"Climate",cats:{basics:{name:"Weather and climate",c:"var(--bio)"},energy:{name:"Energy and atmosphere",c:"var(--phy)"},green:{name:"Greenhouse effect",c:"var(--cli)"},impact:{name:"Impacts and solutions",c:"var(--che)"}},cards:[
+{u:"basics",ref:"C1",q:"Climate is typically measured over how many years?",o:["5","10","20","30"],a:3,e:"Weather is what happens day to day. Climate is the average pattern over at least 30 years."},
+{u:"basics",ref:"C2",q:"What instrument is used to measure air pressure?",o:["Thermometer","Barometer","Anemometer","Hygrometer"],a:1,e:"A barometer measures air pressure. An anemometer measures wind speed and a hygrometer measures humidity."},
+{u:"basics",ref:"C3",q:"Why are equatorial areas warmer than polar areas?",o:["Latitude","Elevation","Ocean salinity","Wind speed"],a:0,e:"Near the equator sunlight strikes almost straight on, so the energy is concentrated. Near the poles the same energy is spread over a larger area."},
+{u:"basics",ref:"C4",q:"Why do coastal areas have a smaller temperature range than inland areas?",o:["Water heats more rapidly than land","Coastal areas are not exposed to cold winds","Water has a relatively high specific heat capacity","Coastal areas receive more direct sunlight"],a:2,e:"Water needs far more energy than land to change temperature, so the ocean warms and cools slowly and moderates the air above the coast."},
+{u:"energy",ref:"C5",q:"What has the highest albedo?",o:["Asphalt","Ocean water","Forest","Fresh snow"],a:3,e:"Albedo is how much light a surface reflects. Fresh snow reflects most of the sunlight that hits it, while asphalt absorbs nearly all of it."},
+{u:"energy",ref:"C6",q:"In which layer of the atmosphere is the ozone layer found?",o:["Troposphere","Stratosphere","Mesosphere","Thermosphere"],a:1,e:"The ozone layer sits in the stratosphere, where it absorbs most of the ultraviolet radiation from the Sun."},
+{u:"energy",ref:"C7",q:"How is energy transferred from the Sun to the Earth?",o:["Radiation","Conduction","Convection","Evaporation"],a:0,e:"Space is a vacuum, so there is no matter to carry heat by conduction or convection. Radiation is the only method that works."},
+{u:"energy",ref:"C8",q:"What causes the change of seasons?",o:["Variations in distance from the Sun","Ocean currents","Axial tilt of Earth","Changes in atmospheric pressure"],a:2,e:"Earth is tilted about 23.5 degrees, so each hemisphere leans toward the Sun for part of the year and away for the rest."},
+{u:"green",ref:"C9",q:"What would the average surface temperature of the Earth be without the greenhouse effect?",o:["15 degrees C","0 degrees C","-5 degrees C","-18 degrees C"],a:3,e:"Without greenhouse gases trapping outgoing infrared radiation the average would be about -18 degrees C instead of the 15 degrees C we actually have."},
+{u:"green",ref:"C10",q:"Which gas is commonly released from landfills and livestock?",o:["Carbon dioxide","Methane","Oxygen","Nitrogen"],a:1,e:"Methane comes from decomposition without oxygen, which happens in landfills and in the digestive systems of cattle. It traps far more heat per molecule than carbon dioxide."},
+{u:"green",ref:"C11",q:"Which represents positive climate feedback?",o:["Melting ice reduces albedo and causes warming","Planting trees will absorb carbon dioxide","Use of solar panels reduces emissions","Improved insulation reduces energy use"],a:0,e:"Melting ice exposes darker ocean, which absorbs more heat, which melts more ice. The effect feeds itself, which is what positive feedback means."},
+{u:"impact",ref:"C12",q:"What contributes to rising sea levels?",o:["Melting of floating sea ice only","Increased photosynthesis","Increasing thermal expansion of the oceans","Decreased evaporation"],a:2,e:"Water expands as it warms, and that thermal expansion plus melting land ice raises sea level. Floating sea ice already displaces its own volume, so it adds almost nothing."},
+{u:"impact",ref:"C13",q:"Which human activity contributes the most to ocean acidification?",o:["Planting trees","Wind energy","Recycling aluminium","Burning fossil fuels and releasing CO2"],a:3,e:"The ocean absorbs much of the carbon dioxide we release, and it reacts with seawater to form carbonic acid, which lowers the pH."},
+{u:"impact",ref:"C14",q:"Which economic sector is the largest greenhouse gas emitting sector in Canada?",o:["Agriculture","Oil and gas","Waste management","Electricity generation"],a:1,e:"Oil and gas is Canada's largest emitting sector, because extracting and processing fossil fuels is itself very energy intensive."},
+{u:"impact",ref:"C15",q:"An example of climate change adaptation is:",o:["Construction of seawalls to protect coastal areas","Use of wind energy instead of coal","Installation of energy efficient lighting","Reducing fossil fuel use"],a:0,e:"Adaptation means living with the changes that are already coming. The other three reduce emissions, which is mitigation."}
+]},
+che:{label:"Chemistry",cats:{matter:{name:"Matter and atoms",c:"var(--bio)"},name:{name:"Names and formulas",c:"var(--phy)"},rxn:{name:"Reactions",c:"var(--cli)"},acid:{name:"Acids and solutions",c:"var(--che)"}},cards:[
+{u:"matter",ref:"H1",q:"Which of the following is an example of a chemical change?",o:["Melting ice","Cutting paper","Rusting iron","Boiling water"],a:2,e:"Rusting produces a new substance, iron oxide, and cannot be reversed by cooling or reshaping. The other three only change state or shape."},
+{u:"matter",ref:"H2",q:"An atom has an atomic number of 17 and a mass number of 35. How many neutrons does it contain?",o:["17","18","35","52"],a:1,e:"Neutrons equal the mass number minus the atomic number, so 35 minus 17 gives 18."},
+{u:"matter",ref:"H3",q:"Which group on the periodic table contains the halogens?",o:["Group 1","Group 2","Group 18","Group 17"],a:3,e:"Group 17 holds the halogens. Group 1 is the alkali metals and group 18 is the noble gases."},
+{u:"matter",ref:"H4",q:"What ion does magnesium commonly form?",o:["Mg 2 plus","Mg minus","Mg 2 minus","Mg plus"],a:0,e:"Magnesium has two valence electrons and loses both to reach a stable shell, which leaves it with a 2 plus charge."},
+{u:"name",ref:"H5",q:"What is the formula for aluminum oxide?",o:["AlO","AlO2","Al2O3","Al3O2"],a:2,e:"Aluminum is 3 plus and oxide is 2 minus. Crossing the charges gives Al2O3."},
+{u:"name",ref:"H6",q:"What is the name of FeCl3?",o:["Iron chloride","Iron(III) chloride","Iron(II) chloride","Iron trichloride"],a:1,e:"Three chloride ions carry 3 minus, so the iron must be 3 plus. Iron is multivalent, so the charge goes in the name as a Roman numeral."},
+{u:"name",ref:"H7",q:"What is the formula for calcium nitrate?",o:["CaNO3","Ca2NO3","Ca(NO2)2","Ca(NO3)2"],a:3,e:"Calcium is 2 plus and nitrate is NO3 with a 1 minus charge, so two nitrate ions are needed and the bracket keeps the ion intact."},
+{u:"name",ref:"H8",q:"What is the name of N2O4?",o:["Dinitrogen tetroxide","Nitrogen dioxide","Nitrogen oxide","Dinitrogen dioxide"],a:0,e:"Two nonmetals means prefix naming. Two nitrogen atoms give dinitrogen and four oxygen atoms give tetroxide."},
+{u:"name",ref:"H9",q:"During covalent bonding what happens to the electrons?",o:["The electrons are destroyed","Electrons are completely transferred","Electrons are shared between atoms","Electrons become protons"],a:2,e:"Covalent bonds share electrons between two nonmetals. Complete transfer is what happens in ionic bonding instead."},
+{u:"rxn",ref:"H10",q:"Which of the following chemical equations is correctly balanced?",o:["Mg + O2 gives MgO","2 Mg + O2 gives 2 MgO","Mg + 2 O2 gives MgO","2 Mg + 2 O2 gives MgO"],a:1,e:"Only the second has equal atoms on both sides: two magnesium and two oxygen each way."},
+{u:"rxn",ref:"H11",q:"What type of reaction is 2 H2O gives 2 H2 + O2?",o:["Synthesis","Combustion","Single displacement","Decomposition"],a:3,e:"One compound breaks down into two simpler substances, which is decomposition."},
+{u:"rxn",ref:"H12",q:"What type of reaction is Zn + 2 HCl gives ZnCl2 + H2?",o:["Single displacement","Double displacement","Synthesis","Combustion"],a:0,e:"One element takes the place of another in a compound. Zinc replaces the hydrogen in the acid, so it is single displacement."},
+{u:"rxn",ref:"H13",q:"Complete combustion of hydrocarbons produces what two products?",o:["Carbon and hydrogen","Carbon monoxide and oxygen","Carbon dioxide and water","Hydrogen and oxygen"],a:2,e:"With plenty of oxygen a hydrocarbon burns fully to carbon dioxide and water. Short on oxygen you get carbon monoxide and soot instead."},
+{u:"acid",ref:"H14",q:"A solution has a pH of 2. How many times greater is its hydrogen ion concentration than a solution with a pH of 5?",o:["3 times","1000 times","100 times","10 times"],a:1,e:"The pH scale is logarithmic, so each unit is a factor of 10. Three units apart is 10 times 10 times 10, which is 1000."},
+{u:"acid",ref:"H15",q:"What two pollutants are responsible for acid rain?",o:["Oxygen and hydrogen","Methane and oxygen","Carbon monoxide and helium","Sulfur dioxide and nitrogen oxides"],a:3,e:"Sulfur dioxide and nitrogen oxides from burning fossil fuels react with water vapour to form sulfuric and nitric acid, which fall as acid rain."}
+]},
+full:{label:"Full course",cats:{bio:{name:"Biology",c:"var(--bio)"},phy:{name:"Optics",c:"var(--phy)"},cli:{name:"Climate",c:"var(--cli)"},che:{name:"Chemistry",c:"var(--che)"}},cards:[
+{u:"bio",ref:"F1",q:"What are the levels of biological organisation, in order?",o:["Organ, cell, tissue, organism","Cell, organ, tissue, organism","Cell, tissue, organ, organ system, organism","Tissue, cell, organ system, organ"],a:2,e:"Cells group into tissues, tissues into organs, organs into organ systems, and those systems make the organism."},
+{u:"bio",ref:"F2",q:"Why are most cells relatively small?",o:["Small cells do not have DNA","Small cells have a greater surface area to volume ratio","Large cells cannot contain organelles","Small cells do not require nutrients"],a:1,e:"As a cell grows, volume rises faster than surface area, so the membrane can no longer move nutrients and waste fast enough to supply the inside."},
+{u:"bio",ref:"F3",q:"Why may chemotherapy harm hair follicles?",o:["Hair follicles do not have DNA","Chemotherapy promotes hair growth","Hair follicles do not contain mitochondria","Chemotherapy targets rapidly dividing cells"],a:3,e:"Chemotherapy attacks fast dividing cells. Cancer cells qualify, but so do hair follicle cells, which is why hair loss is a side effect."},
+{u:"bio",ref:"F4",q:"Which is the correct pathway of blood leaving the right ventricle?",o:["Pulmonary artery, lungs, pulmonary vein, left atrium","Aorta, lungs, vena cava, left atrium","Pulmonary vein, lungs, pulmonary artery","Vena cava, lungs, aorta"],a:0,e:"The right ventricle pumps deoxygenated blood out through the pulmonary artery to the lungs, and the pulmonary vein brings it back oxygenated to the left atrium."},
+{u:"bio",ref:"F5",q:"What is the word equation for cellular respiration?",o:["Carbon dioxide + water gives glucose + oxygen","Glucose + oxygen gives carbon dioxide + water + energy","Glucose + water gives oxygen + energy","Oxygen + carbon dioxide gives glucose"],a:1,e:"Respiration breaks glucose down using oxygen to release energy, giving off carbon dioxide and water. The first option is photosynthesis reversed."},
+{u:"phy",ref:"F6",q:"Which type of luminescence can continue after the energy source is removed?",o:["Fluorescence","Incandescence","Chemiluminescence","Phosphorescence"],a:3,e:"Phosphorescent materials store the energy and release it slowly, which is why glow in the dark stars keep shining after the light goes off."},
+{u:"phy",ref:"F7",q:"A light ray makes an angle of 20 degrees with the surface of a mirror. What is the angle of incidence?",o:["20 degrees","40 degrees","70 degrees","90 degrees"],a:2,e:"Angles are measured from the normal, which is perpendicular to the surface. 90 minus 20 gives 70 degrees."},
+{u:"phy",ref:"F8",q:"An object is placed at twice the focal length of a converging lens. What image is formed?",o:["Same size, inverted and real","Smaller, upright and virtual","Larger, upright and virtual","No finite image"],a:0,e:"At exactly 2F the image forms at 2F on the other side, the same size as the object, inverted and real."},
+{u:"phy",ref:"F9",q:"Light passes from water to air at an angle of incidence of 60 degrees. What happens?",o:["Light bends towards the normal","Light stops","Light continues along the normal","Total internal reflection occurs"],a:3,e:"The critical angle for water to air is about 49 degrees. At 60 degrees the light is past that, so it reflects back into the water instead of escaping."},
+{u:"phy",ref:"F10",q:"Which part of the eye is responsible for the sharpest vision?",o:["Blind spot","Fovea","Sclera","Iris"],a:1,e:"The fovea is the small pit at the centre of the retina packed with cone cells, which is where detail and colour are sharpest."},
+{u:"cli",ref:"F11",q:"Why does the windward side of a mountain often receive the most precipitation?",o:["Air descends and becomes warmer","Mountains prevent condensation","Air ascends and becomes cooler causing water to condense","The windward side always receives the most sunlight"],a:2,e:"Air forced up the slope cools, and cooler air holds less water vapour, so it condenses and falls as rain. The far side gets the dry air, which is the rain shadow."},
+{u:"cli",ref:"F12",q:"Which greenhouse gas contributes the most to emissions by volume?",o:["Carbon dioxide","Methane","Nitrous oxide","CFCs"],a:0,e:"Methane traps more heat per molecule, but carbon dioxide is released in far larger volumes, so it does the most total warming."},
+{u:"cli",ref:"F13",q:"Which natural process can cause a relatively short term drop in global temperature?",o:["Deforestation","Thawing of permafrost","Melting of glaciers","Volcanic eruptions releasing reflective aerosols"],a:3,e:"Large eruptions throw sulfate aerosols into the stratosphere, which reflect sunlight and cool the planet for a year or two before settling out."},
+{u:"cli",ref:"F14",q:"Which form of renewable energy can flood areas and affect fish migration?",o:["Wind","Hydroelectric","Solar","Geothermal"],a:1,e:"Hydroelectric dams flood land behind them and block the rivers fish travel along to spawn."},
+{u:"cli",ref:"F15",q:"Which of the following is an example of climate change mitigation?",o:["Construction of flood barriers","Development of drought tolerant crops","Use of renewable energy to replace coal powered electricity","Relocation of communities from rising sea levels"],a:2,e:"Mitigation reduces the emissions causing the problem. The other three are adaptation, which is coping with changes already happening."},
+{u:"che",ref:"F16",q:"Which of the following represents a phosphate ion?",o:["PO4 3 minus","SO4 2 minus","NO3 1 minus","CO3 2 minus"],a:0,e:"Phosphate is PO4 with a 3 minus charge. The others are sulfate, nitrate and carbonate."},
+{u:"che",ref:"F17",q:"What is the correct formula for iron(III) sulfate?",o:["FeSO4","Fe3SO4","Fe(SO4)3","Fe2(SO4)3"],a:3,e:"Iron is 3 plus here and sulfate is 2 minus. Crossing the charges gives two iron ions and three sulfate ions."},
+{u:"che",ref:"F18",q:"Which equation represents a completely balanced combustion reaction?",o:["CH4 + O2 gives CO2 + H2O","CH4 + 2 O2 gives CO2 + 2 H2O","2 CH4 + O2 gives 2 CO2 + H2O","CH4 + O2 gives CO + H2O"],a:1,e:"The second balances with one carbon, four hydrogen and four oxygen on each side. The last one gives carbon monoxide, which is incomplete combustion."},
+{u:"che",ref:"F19",q:"Which statement about acids is correct?",o:["All concentrated acids are strong acids","Acids turn red litmus paper blue","The strength of an acid is how far it ionizes in water","Acids always have a pH of 1"],a:2,e:"Strength is about how completely the acid ionizes. Concentration is a separate idea about how much acid is dissolved, so a concentrated weak acid is possible."},
+{u:"che",ref:"F20",q:"Why are lakes in the Canadian Shield particularly sensitive to acid rain?",o:["Granite bedrock has relatively low buffering capacity","Granite releases large amounts of sulfur dioxide","The lakes do not contain water","There is no sunlight in this area"],a:0,e:"Granite does not neutralise acid the way limestone does, so acid rain falling on Shield lakes lowers their pH with nothing to buffer it."}
+]}
+};
 
 
 const CHEMSET=[
@@ -305,31 +371,7 @@ const CHEMSET=[
 ]}
 ];
 
-const REVIEWSET=[
-{sec:"Section A. Biology (10 marks)",items:[
-{n:"1",q:"Name three organelles found in plant cells but not in most animal cells and describe the role of each. (3 marks)",a:"Cell wall: supports the cell and keeps its shape. Chloroplast: holds chlorophyll and carries out photosynthesis. Large central vacuole: stores water and nutrients and provides turgor pressure."},
-{n:"2",q:"In which stage of mitosis are chromosomes aligned at the equator of the cell? (1 mark)",a:"B, metaphase."},
-{n:"3",q:"Describe how the circulatory, respiratory and digestive systems interact to provide the materials for cellular respiration. (3 marks)",a:"Digestion breaks food into glucose absorbed through the small intestine, the lungs take in oxygen that diffuses across the alveoli into the blood, and the circulatory system delivers both to the cells and carries the waste away."},
-{n:"4",q:"200 cells, 150 in interphase, cycle of 24 hours. (3 marks)",a:"a) 75 percent. b) 18 hours. c) Interphase covers growth, normal function and DNA copying, which takes far longer than division."}
-]},
-{sec:"Section B. Physics (10 marks)",items:[
-{n:"5",q:"Which electromagnetic wave has the greatest frequency? (1 mark)",a:"D, gamma rays."},
-{n:"6",q:"Object 30 cm in front of a converging lens of focal length 10 cm. (4 marks)",a:"a) di equals 15 cm. b) m equals minus 0.5. c) Smaller, inverted, between F and 2F on the far side, real."},
-{n:"7",q:"Light passes from air into glass of refractive index 1.50. (3 marks)",a:"a) Toward the normal. b) 2.00 times 10 to the 8 m/s. c) Light changes speed between media, and the wave front turns as one side slows first."},
-{n:"8",q:"Difference between myopia and hyperopia, and the lens for each. (2 marks)",a:"Myopia is nearsighted, image in front of the retina, concave lens. Hyperopia is farsighted, image behind the retina, convex lens."}
-]},
-{sec:"Section C. Climate change (10 marks)",items:[
-{n:"9",q:"Which is an example of a positive feedback in climate change? (1 mark)",a:"B, melting ice revealing darker sea that absorbs more heat."},
-{n:"10",q:"Natural versus enhanced greenhouse effect, plus two human causes. (3 marks)",a:"The natural effect traps some outgoing infrared and keeps Earth about 33 degrees warmer. The enhanced effect is the extra warming from gases humans add. Causes: burning fossil fuels and deforestation."},
-{n:"11",q:"Two reasons Canada has high per capita greenhouse gas emissions. (2 marks)",a:"Cold climate and long travel distances, and an energy intensive resource economy spread across a small population."},
-{n:"12",q:"Compare nuclear and solar energy, one pro and one con each. (4 marks)",a:"Nuclear: constant large output with almost no emissions, but long lived radioactive waste and high cost. Solar: renewable with low running costs, but it only works in sunlight and needs space and storage."}
-]},
-{sec:"Section D. Chemistry (10 marks)",items:[
-{n:"13",q:"Names and formulas: FeCl3, calcium nitrate, N2O4, aluminum oxide. (4 marks)",a:"Iron(III) chloride, Ca(NO3)2, dinitrogen tetroxide, Al2O3."},
-{n:"14",q:"Balance and classify four reactions. (4 marks)",a:"2 Mg + O2 gives 2 MgO, synthesis. C3H8 + 5 O2 gives 3 CO2 + 4 H2O, combustion. Zn + 2 HCl gives ZnCl2 + H2, single displacement. 2 H2O gives 2 H2 + O2, decomposition."},
-{n:"15",q:"Solution A pH 3, solution B pH 6. (2 marks)",a:"a) Solution A. b) 1000 times higher."}
-]}
-];
+
 
 const GOAL=20;
 const EVENTS=[
@@ -341,7 +383,10 @@ const EVENTS=[
  {t:"Fume hood jam. Your streak resets.",f:p=>{p.streak=0}}
 ];
 
-let mode="chem", CARDS=CHEM, UNITS=CHEM_UNITS, SPACES=[];
+const CHEM_MAP={matter:"atom",name:"name",rxn:"rxn",acid:"acid"};
+BANKS.che.cards=CHEM.concat(BANKS.che.cards.map(c=>Object.assign({},c,{u:CHEM_MAP[c.u]})));
+BANKS.che.cats=CHEM_UNITS;
+let mode="che", CARDS=BANKS.che.cards, UNITS=BANKS.che.cats, SPACES=[];
 let players=1,P=[],turn=0,deck=[],card=null,running=false,wager=0,timerId=null,left=30,ac=null;
 const $=id=>document.getElementById(id);
 
@@ -367,15 +412,18 @@ function buildLegend(){
   ['<span style="color:var(--gold)">Gold border, power up</span>','<span style="color:var(--cli)">Dashed, lab event</span>','<span style="color:var(--che)">Purple, wager</span>']
     .forEach(h=>{const d=document.createElement('span');d.innerHTML=h;l.appendChild(d)});
 }
+const SUBS={
+ bio:"Race the board, beat the clock, hold your streak. Every space pulls a biology question.",
+ phy:"Race the board, beat the clock, hold your streak. Every space pulls an optics question.",
+ cli:"Race the board, beat the clock, hold your streak. Every space pulls a climate change question.",
+ che:"Race the board, beat the clock, hold your streak. Every space pulls a chemistry question.",
+ full:"Race the board, beat the clock, hold your streak. Every space pulls a question from one of the four units."
+};
 function setMode(m){
   mode=m;
-  CARDS=m==="chem"?CHEM:REVIEW;
-  UNITS=m==="chem"?CHEM_UNITS:REVIEW_UNITS;
-  $('mChem').setAttribute('aria-pressed',m==="chem");
-  $('mRev').setAttribute('aria-pressed',m!=="chem");
-  $('sub').textContent=m==="chem"
-    ?"Race the board, beat the clock, hold your streak. Every space pulls a question from the chemistry unit."
-    :"Race the board, beat the clock, hold your streak. Every space pulls a question from one of the four units.";
+  CARDS=BANKS[m].cards; UNITS=BANKS[m].cats;
+  [...document.querySelectorAll('#modeRow button')].forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  $('sub').textContent=SUBS[m];
   buildSpaces();buildLegend();resetAll();
 }
 
@@ -444,8 +492,7 @@ function shuffle(){deck=CARDS.map((c,i)=>i);for(let i=deck.length-1;i>0;i--){con
 
 $('p1').onclick=()=>{players=1;$('p1').setAttribute('aria-pressed','true');$('p2').setAttribute('aria-pressed','false');resetAll()};
 $('p2').onclick=()=>{players=2;$('p2').setAttribute('aria-pressed','true');$('p1').setAttribute('aria-pressed','false');resetAll()};
-$('mChem').onclick=()=>setMode("chem");
-$('mRev').onclick=()=>setMode("review");
+[...document.querySelectorAll('#modeRow button')].forEach(b=>{b.onclick=()=>setMode(b.dataset.mode)});
 $('start').onclick=()=>{running?doRoll():start()};
 $('again').onclick=start;
 $('reset').onclick=resetAll;
@@ -667,7 +714,19 @@ function renderKey(set,target){
   });
 }
 renderKey(CHEMSET,'keylist');
-renderKey(REVIEWSET,'revlist');
+const LETTERS=['A','B','C','D'];
+const TESTS=[['bio','Test 1. Biology'],['phy','Test 2. Optics'],['cli','Test 3. Climate change'],['che','Test 4. Chemistry'],['full','Test 5. Full course review']];
+TESTS.forEach(([k,title])=>{
+  const h=document.createElement('div'); h.className='secname'; h.textContent=title;
+  $('revlist').appendChild(h);
+  const list = k==='che' ? BANKS.che.cards.filter(c=>c.type!=='self'&&String(c.ref).startsWith('H')) : BANKS[k].cards;
+  list.forEach((c,i)=>{
+    const d=document.createElement('div'); d.className='qitem';
+    d.innerHTML='<b>'+(i+1)+'. </b>'+c.q+'\n'+c.o.map((t,j)=>LETTERS[j]+'. '+t).join('\n')+
+      '\n<b>Answer: '+LETTERS[c.a]+'.</b> '+c.o[c.a]+'\n'+c.e;
+    $('revlist').appendChild(d);
+  });
+});
 buildSpaces();buildLegend();resetAll();
 </script>
 </body>
