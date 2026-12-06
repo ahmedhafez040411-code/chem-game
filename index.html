@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Plan: dark default, one accent per section, thin lines, pill controls. */
+/* Plan: dark default, one accent per category, thin lines, pill controls. */
 :root{--bg:#0b0d11;--surface:#12161d;--surface2:#171e27;--line:#242d3a;--ink:#e9edf4;--muted:#8e9bad;--accent:#6c9cf5;--accentInk:#0b0d11;--ok:#49c98b;--no:#f0686b;--gold:#f2c14e;--bio:#4ec9a0;--phy:#6c9cf5;--cli:#f2a74e;--che:#b98cf5;--r:10px}
 [data-theme="light"]{--bg:#ffffff;--surface:#ffffff;--surface2:#f5f7fa;--line:#e3e7ee;--ink:#121722;--muted:#69717f;--accent:#17325c;--accentInk:#ffffff;--ok:#1a7a46;--no:#b02a2a;--gold:#9a7212;--bio:#15795c;--phy:#1d4e9c;--cli:#9a5c12;--che:#6b3fb0}
 *{box-sizing:border-box}
@@ -26,14 +26,14 @@ button{font:inherit;color:var(--ink);background:none;border:none;cursor:pointer}
 <style>
 .top{max-width:940px;margin:0 auto;padding:34px 20px 8px;display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
 .top h1{font-size:28px}
-.top p{margin:6px 0 0;color:var(--muted);font-size:14px;max-width:48ch}
+.top p{margin:6px 0 0;color:var(--muted);font-size:14px;max-width:50ch}
 .theme{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--muted);white-space:nowrap}
 .theme:hover{border-color:var(--accent);color:var(--ink)}
 </style>
 <header class="top">
   <div>
     <h1>Unit Rush</h1>
-    <p>Race the board, beat the clock, hold your streak. Every space pulls a question from one of the four units.</p>
+    <p id="sub">Race the board, beat the clock, hold your streak. Every space pulls a question from the chemistry unit.</p>
   </div>
   <button class="theme" id="theme">Light mode</button>
 </header>
@@ -50,6 +50,7 @@ button{font:inherit;color:var(--ink);background:none;border:none;cursor:pointer}
 .solid:disabled{opacity:.35;cursor:default}
 .quiet{border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-size:14px;color:var(--muted)}
 .quiet:hover{color:var(--ink);border-color:var(--muted)}
+.quiet:disabled{opacity:.35;cursor:default}
 </style>
 <section class="panel">
   <div class="eyebrow" style="margin-bottom:14px">Setup</div>
@@ -57,6 +58,10 @@ button{font:inherit;color:var(--ink);background:none;border:none;cursor:pointer}
     <div class="seg">
       <button id="p1" aria-pressed="true">Solo</button>
       <button id="p2" aria-pressed="false">Two players</button>
+    </div>
+    <div class="seg">
+      <button id="mChem" aria-pressed="true">Chemistry unit</button>
+      <button id="mRev" aria-pressed="false">Full course review</button>
     </div>
     <button class="solid" id="start">Start</button>
     <button class="quiet" id="reset">Reset</button>
@@ -94,7 +99,7 @@ button{font:inherit;color:var(--ink);background:none;border:none;cursor:pointer}
 .tile.risk{border-color:var(--che)}
 .tile.finish{background:var(--accent);border-color:var(--accent);color:var(--accentInk);font-weight:600}
 .tile.hot{transform:scale(1.08)}
-.tok{position:absolute;left:6px;bottom:6px;width:18px;height:18px;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;background:var(--ink);color:var(--bg);transition:transform .12s}
+.tok{position:absolute;left:6px;bottom:6px;width:18px;height:18px;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;background:var(--ink);color:var(--bg)}
 .tok.b{left:28px;background:var(--no);color:#fff}
 .tile.finish .tok{background:var(--bg);color:var(--ink)}
 @media(max-width:640px){.board{grid-template-columns:repeat(5,1fr)}}
@@ -108,15 +113,7 @@ button{font:inherit;color:var(--ink);background:none;border:none;cursor:pointer}
 <section class="panel">
   <div class="eyebrow" style="margin-bottom:14px">The board</div>
   <div class="board" id="board"></div>
-  <div class="key">
-    <span><i class="kd" style="background:var(--bio)"></i>Biology</span>
-    <span><i class="kd" style="background:var(--phy)"></i>Optics</span>
-    <span><i class="kd" style="background:var(--cli)"></i>Climate</span>
-    <span><i class="kd" style="background:var(--che)"></i>Chemistry</span>
-    <span style="color:var(--gold)">Gold border, power up</span>
-    <span style="color:var(--cli)">Dashed, lab event</span>
-    <span style="color:var(--che)">Purple, wager</span>
-  </div>
+  <div class="key" id="legend"></div>
   <div class="turnbar">
     <span id="status">Press start to begin.</span>
     <span style="display:flex;gap:12px;align-items:center">
@@ -140,7 +137,7 @@ button{font:inherit;color:var(--ink);background:none;border:none;cursor:pointer}
 .bar i.low{background:var(--no)}
 .qtext{font-size:19px;font-weight:500;margin:14px 0 18px;line-height:1.45;white-space:pre-line}
 .opts{display:grid;gap:8px}
-.opt{text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--surface2);padding:13px 16px}
+.opt{text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--ink);padding:13px 16px}
 .opt:hover{border-color:var(--accent)}
 .opt.right{border-color:var(--ok);color:var(--ok)}
 .opt.wrong{border-color:var(--no);color:var(--no)}
@@ -171,9 +168,7 @@ button{font:inherit;color:var(--ink);background:none;border:none;cursor:pointer}
   <div class="bar"><i id="barfill"></i></div>
   <p class="qtext" id="qtext"></p>
   <div class="opts" id="opts"></div>
-  <div class="selfbtns" id="selfbtns" style="display:none">
-    <button class="solid" id="revealBtn">Reveal the answer</button>
-  </div>
+  <div class="selfbtns" id="selfbtns" style="display:none"></div>
   <div class="fb" id="fb"></div>
   <div style="margin-top:16px"><button class="solid" id="next" style="display:none">Continue</button></div>
 </section>
@@ -189,10 +184,10 @@ details summary:hover{color:var(--ink)}
 details[open] summary{margin-bottom:14px}
 .ans{color:var(--muted);font-size:14px}
 .qitem{margin:16px 0;white-space:pre-line}
-.secname{font-weight:600;color:var(--ink);font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.secname:first-child{margin-top:0}
 .ans b{color:var(--ink);font-weight:600}
 .ans .qitem b:first-child{color:var(--accent)}
+.secname{font-weight:600;color:var(--ink);font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.secname:first-child{margin-top:0}
 footer{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}
 </style>
 <section class="panel" id="win">
@@ -202,88 +197,141 @@ footer{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}
 </section>
 
 <section class="panel">
-  <div class="eyebrow" style="margin-bottom:12px">Question set</div>
+  <div class="eyebrow" style="margin-bottom:12px">Question set, unit 4 chemistry</div>
   <details>
     <summary>Show all fifteen questions with full answers</summary>
     <div class="ans" id="keylist"></div>
   </details>
 </section>
 
-<footer>SNC2D review game. Biology, optics, climate change, chemistry.</footer>
+<section class="panel">
+  <div class="eyebrow" style="margin-bottom:12px">Extra, full course review set</div>
+  <details>
+    <summary>Show the four unit review questions with answers</summary>
+    <div class="ans" id="revlist"></div>
+  </details>
+</section>
+
+<footer>Ahmed &nbsp;&middot;&nbsp; SNC2D &nbsp;&middot;&nbsp; Unit 4 chemistry culminating task</footer>
 <div class="toast" id="toast"></div>
 
 <script>
-const UNITS={bio:{name:"Biology",c:"var(--bio)"},phy:{name:"Optics",c:"var(--phy)"},cli:{name:"Climate",c:"var(--cli)"},che:{name:"Chemistry",c:"var(--che)"}};
+const CHEM_UNITS={atom:{name:"Atomic structure",c:"var(--bio)"},name:{name:"Names and formulas",c:"var(--phy)"},rxn:{name:"Reactions",c:"var(--cli)"},acid:{name:"Acids and bases",c:"var(--che)"}};
+const REVIEW_UNITS={bio:{name:"Biology",c:"var(--bio)"},phy:{name:"Optics",c:"var(--phy)"},cli:{name:"Climate",c:"var(--cli)"},che:{name:"Chemistry",c:"var(--che)"}};
 
-/* type mc = click an option. type self = answer in your head, reveal, score yourself. */
-const CARDS=[
+const CHEM=[
+{u:"atom",ref:"1",type:"self",q:"Name the three subatomic particles. Give the charge and the location of each one.",ans:"Proton: charge of 1 plus, found in the nucleus.\nNeutron: no charge, found in the nucleus.\nElectron: charge of 1 minus, found in shells around the nucleus."},
+{u:"atom",ref:"2",type:"mc",q:"Which family of the periodic table contains the most reactive nonmetals?",o:["Alkali metals","Alkaline earth metals","Halogens","Noble gases"],a:2,e:"The halogens in group 17 are one electron short of a full outer shell, so they gain an electron very readily."},
+{u:"atom",ref:"3a",type:"mc",q:"Write the Bohr Rutherford electron arrangement for a neutral magnesium atom.",o:["2, 8, 2","2, 8, 8","2, 10","8, 2, 2"],a:0,e:"Magnesium has 12 electrons. The first shell takes 2, the second takes 8, and the last 2 sit in the third shell."},
+{u:"atom",ref:"3b",type:"mc",q:"Which ion does magnesium form, and why?",o:["Mg2 minus, it gains two electrons","Mg2 plus, it loses two electrons","Mg1 plus, it loses one electron","Mg3 plus, it loses three electrons"],a:1,e:"Magnesium has two valence electrons. Losing both empties its outer shell and leaves the full shell underneath, giving a 2 plus charge."},
+{u:"atom",ref:"4a",type:"mc",q:"Chlorine 37 has an atomic number of 17. How many neutrons does it have?",o:["17","18","20","37"],a:2,e:"Neutrons equal the mass number minus the atomic number, so 37 minus 17 gives 20."},
+{u:"atom",ref:"4b",type:"self",q:"Explain what makes chlorine 37 an isotope of chlorine 35.",ans:"Isotopes are atoms of the same element with different numbers of neutrons. Both have 17 protons, which is what makes them chlorine, but chlorine 35 has 18 neutrons and chlorine 37 has 20. The chemical behaviour stays the same because the electron arrangement is unchanged."},
+{u:"name",ref:"5",type:"mc",q:"Which is the correct chemical formula for magnesium chloride?",o:["MgCl","MgCl2","Mg2Cl","Mg2Cl3"],a:1,e:"Magnesium is 2 plus and chloride is 1 minus, so two chloride ions are needed to balance one magnesium ion."},
+{u:"name",ref:"6a",type:"mc",q:"Give the correct chemical name for FeCl3.",o:["Iron chloride","Iron(II) chloride","Iron(III) chloride","Triiron chloride"],a:2,e:"Three chloride ions carry 3 minus, so the iron ion must be 3 plus. Iron is multivalent, so the charge goes in the name as a Roman numeral."},
+{u:"name",ref:"6b",type:"mc",q:"Give the correct chemical formula for calcium nitrate.",o:["CaNO3","Ca(NO3)2","Ca2NO3","Ca(NO2)2"],a:1,e:"Calcium is 2 plus and nitrate is NO3 with a 1 minus charge, so two nitrate ions are needed. The bracket keeps the polyatomic ion together."},
+{u:"name",ref:"6c",type:"mc",q:"Give the correct chemical name for N2O4.",o:["Nitrogen oxide","Nitrogen(IV) oxide","Dinitrogen tetroxide","Tetranitrogen dioxide"],a:2,e:"Two nonmetals means prefix naming. Two nitrogen atoms give dinitrogen and four oxygen atoms give tetroxide."},
+{u:"name",ref:"6d",type:"mc",q:"Give the correct chemical formula for aluminum oxide.",o:["AlO","Al2O3","Al3O2","AlO2"],a:1,e:"Aluminum is 3 plus and oxide is 2 minus. Crossing the charges gives Al2O3, which is electrically neutral."},
+{u:"name",ref:"7",type:"self",q:"Explain how naming an ionic compound differs from naming a molecular compound. Give one example of each.",ans:"Ionic compounds are a metal with a nonmetal. Name the metal first, then the nonmetal ending in ide, and use no prefixes, because the charges fix the ratio. A multivalent metal gets a Roman numeral for its charge. Example: NaCl is sodium chloride.\nMolecular compounds are two nonmetals. Use prefixes to say how many atoms of each element are present, since the same pair can combine in several ratios. Example: CO2 is carbon dioxide."},
+{u:"name",ref:"8",type:"mc",q:"Give the correct chemical formula for copper(II) sulfate.",o:["CuSO4","Cu2SO4","Cu(SO4)2","Cu2(SO4)3"],a:0,e:"The Roman numeral says copper is 2 plus, and sulfate is 2 minus, so one of each balances to zero."},
+{u:"rxn",ref:"9",type:"mc",q:"Which statement describes the law of conservation of mass?",o:["Mass is lost as gas escapes during a reaction","The total mass of the products equals the total mass of the reactants","Mass increases when a compound decomposes","Only solids keep their mass in a reaction"],a:1,e:"Atoms are rearranged in a reaction, never created or destroyed, so the mass of the products equals the mass of the reactants. This is why equations must balance."},
+{u:"rxn",ref:"10a",type:"mc",q:"Balance and classify: Mg + O2 gives MgO",o:["2 Mg + O2 gives 2 MgO, synthesis","Mg + O2 gives MgO2, synthesis","2 Mg + O2 gives 2 MgO, decomposition","Mg + 2 O2 gives MgO, combustion"],a:0,e:"Two elements combine into a single compound, which is synthesis. Two magnesium atoms and one oxygen molecule give two units of MgO."},
+{u:"rxn",ref:"10b",type:"mc",q:"Balance and classify: C3H8 + O2 gives CO2 + H2O",o:["C3H8 + 3 O2 gives 3 CO2 + 4 H2O, combustion","C3H8 + 5 O2 gives 3 CO2 + 4 H2O, combustion","C3H8 + 5 O2 gives 3 CO2 + 4 H2O, synthesis","2 C3H8 + 7 O2 gives 6 CO2 + 8 H2O, combustion"],a:1,e:"A hydrocarbon burning in oxygen to give carbon dioxide and water is combustion. The products need 10 oxygen atoms, which is 5 molecules of O2."},
+{u:"rxn",ref:"10c",type:"mc",q:"Balance and classify: Zn + HCl gives ZnCl2 + H2",o:["Zn + HCl gives ZnCl2 + H2, synthesis","Zn + 2 HCl gives ZnCl2 + H2, single displacement","2 Zn + 2 HCl gives 2 ZnCl2 + H2, double displacement","Zn + 2 HCl gives ZnCl2 + 2 H2, single displacement"],a:1,e:"Zinc takes the place of the hydrogen in the acid, which is single displacement. Two HCl are needed to supply the two chlorine atoms."},
+{u:"rxn",ref:"10d",type:"mc",q:"Balance and classify: H2O gives H2 + O2",o:["H2O gives H2 + O2, decomposition","2 H2O gives 2 H2 + O2, decomposition","2 H2O gives H2 + 2 O2, decomposition","2 H2O gives 2 H2 + O2, single displacement"],a:1,e:"One compound breaks down into two elements, which is decomposition. Two water molecules give two hydrogen molecules and one oxygen molecule."},
+{u:"rxn",ref:"11",type:"mc",q:"Predict the products and balance: Cu + AgNO3 gives what?",o:["Cu + 2 AgNO3 gives Cu(NO3)2 + 2 Ag","Cu + AgNO3 gives CuNO3 + Ag","Cu + 2 AgNO3 gives CuAg2 + 2 NO3","No reaction, silver is more reactive than copper"],a:0,e:"Copper is more reactive than silver, so it displaces silver from the compound. Copper forms a 2 plus ion, so it needs two nitrate ions and frees two silver atoms."},
+{u:"rxn",ref:"12",type:"self",q:"What is the difference between complete and incomplete combustion, and what extra products does incomplete combustion give?",ans:"Complete combustion happens when there is plenty of oxygen. The fuel burns fully to carbon dioxide and water, and releases the most energy.\nIncomplete combustion happens when oxygen is limited. As well as carbon dioxide and water it produces carbon monoxide, which is a poisonous gas, and carbon as soot, and it releases less energy."},
+{u:"acid",ref:"13a",type:"mc",q:"Solution A has a pH of 3 and solution B has a pH of 6. Which is more acidic?",o:["Solution A","Solution B","They are equally acidic","Neither is acidic"],a:0,e:"The lower the pH, the more acidic the solution, so solution A at pH 3 is the more acidic of the two."},
+{u:"acid",ref:"13b",type:"mc",q:"How many times higher is the hydrogen ion concentration in a pH 3 solution than in a pH 6 solution?",o:["3 times","30 times","100 times","1000 times"],a:3,e:"The pH scale is logarithmic, so each unit is a factor of 10. Three units apart is 10 times 10 times 10, which is 1000."},
+{u:"acid",ref:"14",type:"self",q:"Give two properties of acids and two properties of bases, and state what each does to litmus paper.",ans:"Acids: taste sour, have a pH below 7, conduct electricity in solution, and react with active metals to release hydrogen gas. They turn blue litmus red.\nBases: feel slippery, have a pH above 7, conduct electricity in solution, and react with acids to form a salt and water. They turn red litmus blue."},
+{u:"acid",ref:"15a",type:"mc",q:"Write the balanced equation for the reaction of hydrochloric acid with sodium hydroxide.",o:["HCl + NaOH gives NaCl + H2O","HCl + NaOH gives NaH + ClOH","2 HCl + NaOH gives NaCl2 + H2O","HCl + NaOH gives HNaO + ClH"],a:0,e:"An acid plus a base gives a salt and water. The hydrogen ion from the acid joins the hydroxide ion from the base to make water, leaving sodium and chloride as the salt."},
+{u:"acid",ref:"15b",type:"mc",q:"In that reaction, what salt forms and what is the pH of the solution when equal amounts of equal strength acid and base are mixed?",o:["Sodium chloride, pH 7","Sodium hydroxide, pH 7","Sodium chloride, pH 3","Sodium chlorate, pH 10"],a:0,e:"The salt is sodium chloride. A complete neutralization of equal amounts of a strong acid and a strong base leaves a neutral solution at pH 7."}
+];
+
+const REVIEW=[
 {u:"bio",ref:"1",type:"self",q:"Name three organelles found in plant cells but not in most animal cells and describe the role of each.",ans:"Cell wall: a rigid layer outside the membrane that supports the cell and keeps its shape.\nChloroplast: contains chlorophyll and carries out photosynthesis.\nLarge central vacuole: stores water and nutrients and creates turgor pressure that keeps the plant firm."},
 {u:"bio",ref:"2",type:"mc",q:"In which stage of mitosis are chromosomes aligned at the equator of the cell?",o:["Prophase","Metaphase","Anaphase","Telophase"],a:1,e:"Metaphase. The chromosomes line up along the metaphase plate before the spindle fibres pull them apart."},
-{u:"bio",ref:"3",type:"self",q:"Describe how the circulatory, respiratory and digestive systems interact to provide the materials for cellular respiration.",ans:"The digestive system breaks food down into glucose, which is absorbed into the blood through the small intestine.\nThe respiratory system takes in oxygen, which diffuses across the alveoli into the blood.\nThe circulatory system carries that glucose and oxygen to every cell for cellular respiration, then carries the carbon dioxide and water waste back to the lungs and kidneys."},
+{u:"bio",ref:"3",type:"self",q:"Describe how the circulatory, respiratory and digestive systems interact to provide the materials for cellular respiration.",ans:"The digestive system breaks food down into glucose, which is absorbed into the blood through the small intestine.\nThe respiratory system takes in oxygen, which diffuses across the alveoli into the blood.\nThe circulatory system carries that glucose and oxygen to every cell, then carries the carbon dioxide and water waste back to the lungs and kidneys."},
 {u:"bio",ref:"4a",type:"mc",q:"200 cells are viewed under a microscope and 150 are in interphase. What percentage are in interphase?",o:["50 percent","65 percent","75 percent","85 percent"],a:2,e:"150 divided by 200 equals 0.75, which is 75 percent."},
 {u:"bio",ref:"4b",type:"mc",q:"The cell cycle takes 24 hours and 75 percent of cells are in interphase. How long is spent in interphase?",o:["12 hours","16 hours","18 hours","20 hours"],a:2,e:"0.75 times 24 hours equals 18 hours."},
-{u:"bio",ref:"4c",type:"self",q:"Why is the majority of the cell cycle spent in interphase?",ans:"Interphase is when the cell does nearly all of its work. It grows, carries out its normal functions, makes proteins and organelles, and copies its DNA so each daughter cell gets a full set. Division itself is a short, final step by comparison."},
+{u:"bio",ref:"4c",type:"self",q:"Why is the majority of the cell cycle spent in interphase?",ans:"Interphase is when the cell does nearly all of its work. It grows, carries out its normal functions, makes proteins and organelles, and copies its DNA so each daughter cell gets a full set. Division itself is a short final step by comparison."},
 {u:"phy",ref:"5",type:"mc",q:"Which electromagnetic wave has the greatest frequency?",o:["Radio waves","Infrared waves","Visible light","Gamma rays"],a:3,e:"Gamma rays sit at the top of the electromagnetic spectrum, with the shortest wavelength and the highest frequency and energy."},
 {u:"phy",ref:"6a",type:"mc",q:"An object sits 30 cm in front of a converging lens with a focal length of 10 cm. Calculate the image distance.",o:["7.5 cm","15 cm","20 cm","40 cm"],a:1,e:"Using 1 over f equals 1 over do plus 1 over di: 1 over 10 minus 1 over 30 equals 1 over 15, so di equals 15 cm."},
-{u:"phy",ref:"6b",type:"mc",q:"Same lens, object at 30 cm and image at 15 cm. Calculate the magnification.",o:["minus 0.5","plus 0.5","minus 2.0","plus 2.0"],a:0,e:"m equals minus di over do, which is minus 15 over 30, or minus 0.5. The negative sign means the image is inverted and the size tells you it is half as tall."},
+{u:"phy",ref:"6b",type:"mc",q:"Same lens, object at 30 cm and image at 15 cm. Calculate the magnification.",o:["minus 0.5","plus 0.5","minus 2.0","plus 2.0"],a:0,e:"m equals minus di over do, which is minus 15 over 30, or minus 0.5. The negative sign means inverted and the size means half as tall."},
 {u:"phy",ref:"6c",type:"self",q:"Describe that image using the SALT characteristics.",ans:"Size: smaller than the object, half its height.\nAttitude: inverted.\nLocation: on the opposite side of the lens, between F and 2F.\nType: real, so it can be projected on a screen."},
 {u:"phy",ref:"7a",type:"mc",q:"Light passes from air into glass with a refractive index of 1.50. In what direction does it bend?",o:["Toward the normal","Away from the normal","It does not bend","It reflects completely"],a:0,e:"Glass is the denser medium, so the light slows down and bends toward the normal."},
 {u:"phy",ref:"7b",type:"mc",q:"Calculate the speed of light in glass with a refractive index of 1.50.",o:["1.5 times 10 to the 8 m/s","2.0 times 10 to the 8 m/s","3.0 times 10 to the 8 m/s","4.5 times 10 to the 8 m/s"],a:1,e:"v equals c over n, which is 3.00 times 10 to the 8 divided by 1.50, giving 2.00 times 10 to the 8 m/s."},
-{u:"phy",ref:"7c",type:"self",q:"Explain why refraction happens.",ans:"Light travels at different speeds in different media. When a wave crosses the boundary at an angle, one side of the wave front enters the new medium and changes speed before the other side does. That difference swings the wave front around, so the light changes direction."},
-{u:"phy",ref:"8",type:"mc",q:"Which statement about myopia and hyperopia is correct?",o:["Myopia is farsighted and needs a convex lens","Myopia is nearsighted and needs a concave lens","Hyperopia is nearsighted and needs a concave lens","Both are corrected with concave lenses"],a:1,e:"Myopia is nearsightedness: the image forms in front of the retina, so a concave diverging lens is used. Hyperopia is farsightedness: the image forms behind the retina, so a convex converging lens is used."},
-{u:"cli",ref:"9",type:"mc",q:"Which of the following is an example of a positive feedback in climate change?",o:["Planting trees","Ice melting and revealing darker sea that absorbs more heat","Use of renewable energy sources","Decreased use of fossil fuels"],a:1,e:"Melting ice exposes dark ocean, which absorbs more heat than the reflective ice did, which melts more ice. The effect reinforces itself, which is what makes it a positive feedback."},
-{u:"cli",ref:"10",type:"self",q:"Explain the difference between the natural and enhanced greenhouse effects, and give two human activities that cause the enhanced version.",ans:"Natural greenhouse effect: gases such as water vapour, carbon dioxide and methane trap part of the infrared radiation leaving Earth, keeping the planet roughly 33 degrees warmer than it would otherwise be. Life depends on it.\nEnhanced greenhouse effect: human activity adds extra greenhouse gases, so more heat is trapped and average temperatures rise.\nTwo causes: burning fossil fuels for electricity and transport, and deforestation, which removes trees that would absorb carbon dioxide. Livestock farming and heavy industry also qualify."},
-{u:"cli",ref:"11",type:"self",q:"Give two reasons Canada has relatively high per capita greenhouse gas emissions.",ans:"Cold climate and great distances: homes and buildings need months of heating, and people and goods travel long distances, which burns a lot of fuel.\nA resource based economy: oil, gas and mining are energy intensive industries, and those emissions are divided among a fairly small population, which pushes the per person figure up."},
-{u:"cli",ref:"12",type:"self",q:"Compare nuclear energy and solar energy. Give one pro and one con for each.",ans:"Nuclear pro: a steady, very large output around the clock with almost no greenhouse gas released while running.\nNuclear con: radioactive waste that stays dangerous for thousands of years, plus high build costs and accident risk.\nSolar pro: renewable and clean while running, with low operating costs once installed.\nSolar con: it only works when the sun shines, so it needs storage or backup, and it takes a large area."},
-{u:"che",ref:"13a",type:"mc",q:"Give the correct chemical name for FeCl3.",o:["Iron chloride","Iron(II) chloride","Iron(III) chloride","Triiron chloride"],a:2,e:"Three chloride ions carry 3 minus, so the single iron ion must be 3 plus. Iron is multivalent, so the charge goes in the name as iron(III) chloride."},
-{u:"che",ref:"13b",type:"mc",q:"Give the correct chemical formula for calcium nitrate.",o:["CaNO3","Ca(NO3)2","Ca2NO3","Ca(NO2)2"],a:1,e:"Calcium is 2 plus and nitrate is NO3 with a 1 minus charge, so two nitrate ions are needed. The bracket keeps the whole ion together."},
-{u:"che",ref:"13c",type:"mc",q:"Give the correct chemical name for N2O4.",o:["Nitrogen oxide","Nitrogen(IV) oxide","Dinitrogen tetroxide","Tetranitrogen dioxide"],a:2,e:"Two nonmetals means prefix naming. Two nitrogen gives dinitrogen and four oxygen gives tetroxide."},
-{u:"che",ref:"13d",type:"mc",q:"Give the correct chemical formula for aluminum oxide.",o:["AlO","Al2O3","Al3O2","AlO2"],a:1,e:"Aluminum is 3 plus and oxide is 2 minus. Crossing the charges gives Al2O3."},
-{u:"che",ref:"14a",type:"mc",q:"Balance and classify: Mg + O2 gives MgO",o:["2 Mg + O2 gives 2 MgO, synthesis","Mg + O2 gives MgO2, synthesis","2 Mg + O2 gives 2 MgO, decomposition","Mg + 2 O2 gives MgO, combustion"],a:0,e:"Two elements combine into one compound, which is synthesis. Two magnesium and one oxygen molecule give two MgO."},
-{u:"che",ref:"14b",type:"mc",q:"Balance and classify: C3H8 + O2 gives CO2 + H2O",o:["C3H8 + 3 O2 gives 3 CO2 + 4 H2O, combustion","C3H8 + 5 O2 gives 3 CO2 + 4 H2O, combustion","C3H8 + 5 O2 gives 3 CO2 + 4 H2O, synthesis","2 C3H8 + 7 O2 gives 6 CO2 + 8 H2O, combustion"],a:1,e:"A hydrocarbon burning in oxygen to give carbon dioxide and water is combustion. Balancing gives C3H8 plus 5 O2 to 3 CO2 plus 4 H2O."},
-{u:"che",ref:"14c",type:"mc",q:"Balance and classify: Zn + HCl gives ZnCl2 + H2",o:["Zn + HCl gives ZnCl2 + H2, synthesis","Zn + 2 HCl gives ZnCl2 + H2, single displacement","2 Zn + 2 HCl gives 2 ZnCl2 + H2, double displacement","Zn + 2 HCl gives ZnCl2 + 2 H2, single displacement"],a:1,e:"Zinc replaces the hydrogen in the acid, which is single displacement. Two HCl are needed to supply two chlorine atoms."},
-{u:"che",ref:"14d",type:"mc",q:"Balance and classify: H2O gives H2 + O2",o:["H2O gives H2 + O2, decomposition","2 H2O gives 2 H2 + O2, decomposition","2 H2O gives H2 + 2 O2, decomposition","2 H2O gives 2 H2 + O2, single displacement"],a:1,e:"One compound breaks into two elements, which is decomposition. Two water molecules give two hydrogen molecules and one oxygen molecule."},
-{u:"che",ref:"15a",type:"mc",q:"Solution A has a pH of 3 and solution B has a pH of 6. Which is more acidic?",o:["Solution A","Solution B","They are equally acidic","Neither is acidic"],a:0,e:"The lower the pH, the more acidic the solution, so solution A at pH 3 is more acidic."},
+{u:"phy",ref:"7c",type:"self",q:"Explain why refraction happens.",ans:"Light travels at different speeds in different media. When a wave meets the boundary at an angle, one side of the wave front enters the new medium and changes speed before the other side does. That difference swings the wave front around, so the light changes direction."},
+{u:"phy",ref:"8",type:"mc",q:"Which statement about myopia and hyperopia is correct?",o:["Myopia is farsighted and needs a convex lens","Myopia is nearsighted and needs a concave lens","Hyperopia is nearsighted and needs a concave lens","Both are corrected with concave lenses"],a:1,e:"Myopia is nearsightedness, where the image forms in front of the retina, so a concave diverging lens is used. Hyperopia is farsightedness, corrected with a convex converging lens."},
+{u:"cli",ref:"9",type:"mc",q:"Which of the following is an example of a positive feedback in climate change?",o:["Planting trees","Ice melting and revealing darker sea that absorbs more heat","Use of renewable energy sources","Decreased use of fossil fuels"],a:1,e:"Melting ice exposes dark ocean, which absorbs more heat than the reflective ice did, which melts more ice. The effect reinforces itself."},
+{u:"cli",ref:"10",type:"self",q:"Explain the difference between the natural and enhanced greenhouse effects, and give two human activities that cause the enhanced version.",ans:"Natural greenhouse effect: gases such as water vapour, carbon dioxide and methane trap part of the infrared radiation leaving Earth, keeping the planet roughly 33 degrees warmer than it would otherwise be.\nEnhanced greenhouse effect: human activity adds extra greenhouse gases, so more heat is trapped and average temperatures rise.\nTwo causes: burning fossil fuels for electricity and transport, and deforestation."},
+{u:"cli",ref:"11",type:"self",q:"Give two reasons Canada has relatively high per capita greenhouse gas emissions.",ans:"Cold climate and great distances: buildings need months of heating, and people and goods travel long distances, which burns a lot of fuel.\nA resource based economy: oil, gas and mining are energy intensive, and those emissions are divided among a fairly small population."},
+{u:"cli",ref:"12",type:"self",q:"Compare nuclear energy and solar energy. Give one pro and one con for each.",ans:"Nuclear pro: steady, very large output around the clock with almost no greenhouse gas while running.\nNuclear con: radioactive waste that stays dangerous for thousands of years, plus high cost and accident risk.\nSolar pro: renewable and clean while running, with low operating costs.\nSolar con: it only works when the sun shines, so it needs storage or backup, and it takes a large area."},
+{u:"che",ref:"13a",type:"mc",q:"Give the correct chemical name for FeCl3.",o:["Iron chloride","Iron(II) chloride","Iron(III) chloride","Triiron chloride"],a:2,e:"Three chloride ions carry 3 minus, so the single iron ion must be 3 plus, giving iron(III) chloride."},
+{u:"che",ref:"13b",type:"mc",q:"Give the correct chemical formula for calcium nitrate.",o:["CaNO3","Ca(NO3)2","Ca2NO3","Ca(NO2)2"],a:1,e:"Calcium is 2 plus and nitrate is 1 minus, so two nitrate ions are needed."},
+{u:"che",ref:"13c",type:"mc",q:"Give the correct chemical name for N2O4.",o:["Nitrogen oxide","Nitrogen(IV) oxide","Dinitrogen tetroxide","Tetranitrogen dioxide"],a:2,e:"Two nonmetals means prefix naming: dinitrogen tetroxide."},
+{u:"che",ref:"13d",type:"mc",q:"Give the correct chemical formula for aluminum oxide.",o:["AlO","Al2O3","Al3O2","AlO2"],a:1,e:"Aluminum is 3 plus and oxide is 2 minus, so crossing the charges gives Al2O3."},
+{u:"che",ref:"14a",type:"mc",q:"Balance and classify: Mg + O2 gives MgO",o:["2 Mg + O2 gives 2 MgO, synthesis","Mg + O2 gives MgO2, synthesis","2 Mg + O2 gives 2 MgO, decomposition","Mg + 2 O2 gives MgO, combustion"],a:0,e:"Two elements combine into one compound, which is synthesis."},
+{u:"che",ref:"14b",type:"mc",q:"Balance and classify: C3H8 + O2 gives CO2 + H2O",o:["C3H8 + 3 O2 gives 3 CO2 + 4 H2O, combustion","C3H8 + 5 O2 gives 3 CO2 + 4 H2O, combustion","C3H8 + 5 O2 gives 3 CO2 + 4 H2O, synthesis","2 C3H8 + 7 O2 gives 6 CO2 + 8 H2O, combustion"],a:1,e:"A hydrocarbon burning in oxygen is combustion, and balancing needs 5 O2."},
+{u:"che",ref:"14c",type:"mc",q:"Balance and classify: Zn + HCl gives ZnCl2 + H2",o:["Zn + HCl gives ZnCl2 + H2, synthesis","Zn + 2 HCl gives ZnCl2 + H2, single displacement","2 Zn + 2 HCl gives 2 ZnCl2 + H2, double displacement","Zn + 2 HCl gives ZnCl2 + 2 H2, single displacement"],a:1,e:"Zinc replaces the hydrogen in the acid, which is single displacement."},
+{u:"che",ref:"14d",type:"mc",q:"Balance and classify: H2O gives H2 + O2",o:["H2O gives H2 + O2, decomposition","2 H2O gives 2 H2 + O2, decomposition","2 H2O gives H2 + 2 O2, decomposition","2 H2O gives 2 H2 + O2, single displacement"],a:1,e:"One compound breaks into two elements, which is decomposition."},
+{u:"che",ref:"15a",type:"mc",q:"Solution A has a pH of 3 and solution B has a pH of 6. Which is more acidic?",o:["Solution A","Solution B","They are equally acidic","Neither is acidic"],a:0,e:"The lower the pH, the more acidic the solution."},
 {u:"che",ref:"15b",type:"mc",q:"How many times higher is the hydrogen ion concentration in a pH 3 solution than in a pH 6 solution?",o:["3 times","30 times","100 times","1000 times"],a:3,e:"The scale is logarithmic, so three pH units is 10 times 10 times 10, which is 1000 times."}
 ];
 
-const FULLSET=[
+
+const CHEMSET=[
+{sec:"Section A. Atomic structure and the periodic table (10 marks)",items:[
+{n:"1",q:"Name the three subatomic particles. Give the charge and the location of each one. (3 marks)",a:"Proton: charge of 1 plus, found in the nucleus.\nNeutron: no charge, found in the nucleus.\nElectron: charge of 1 minus, found in shells around the nucleus."},
+{n:"2",q:"Which family of the periodic table contains the most reactive nonmetals? (1 mark)\nA. Alkali metals\nB. Alkaline earth metals\nC. Halogens\nD. Noble gases",a:"C, the halogens. Group 17 elements are one electron short of a full outer shell, so they gain an electron very readily."},
+{n:"3",q:"A magnesium atom has 12 protons. (3 marks)\na) Write its Bohr Rutherford electron arrangement.\nb) State the ion it forms.\nc) Explain why it forms that ion.",a:"a) 2, 8, 2.\nb) Mg with a 2 plus charge.\nc) It has two valence electrons. Losing both leaves the filled shell underneath as the outer shell, which is a stable arrangement, and the loss of two negative charges leaves the ion 2 plus."},
+{n:"4",q:"Chlorine 37 has an atomic number of 17. (3 marks)\na) How many protons, neutrons and electrons does a neutral atom of it have?\nb) Explain what makes it an isotope of chlorine 35.",a:"a) 17 protons, 20 neutrons (37 minus 17) and 17 electrons.\nb) Isotopes are atoms of the same element with different numbers of neutrons. Both have 17 protons, so both are chlorine, but chlorine 35 has 18 neutrons and chlorine 37 has 20. Their chemistry is the same because the electron arrangement does not change."}
+]},
+{sec:"Section B. Chemical names and formulas (10 marks)",items:[
+{n:"5",q:"Which is the correct chemical formula for magnesium chloride? (1 mark)\nA. MgCl\nB. MgCl2\nC. Mg2Cl\nD. Mg2Cl3",a:"B, MgCl2. Magnesium is 2 plus and chloride is 1 minus, so two chloride ions balance one magnesium ion."},
+{n:"6",q:"Give the correct chemical name or formula for each of the following. (4 marks)\na) FeCl3\nb) Calcium nitrate\nc) N2O4\nd) Aluminum oxide",a:"a) Iron(III) chloride. Three chloride ions carry 3 minus, so the iron ion is 3 plus, and iron is multivalent so the charge goes in the name.\nb) Ca(NO3)2. Calcium is 2 plus and nitrate is 1 minus, so two nitrate ions are needed.\nc) Dinitrogen tetroxide. Two nonmetals, so prefixes are used.\nd) Al2O3. Aluminum is 3 plus and oxide is 2 minus."},
+{n:"7",q:"Explain how naming an ionic compound differs from naming a molecular compound. Give one example of each. (3 marks)",a:"Ionic compounds are a metal with a nonmetal. Name the metal, then the nonmetal ending in ide, with no prefixes, because the charges fix the ratio. A multivalent metal takes a Roman numeral for its charge. Example: NaCl is sodium chloride.\nMolecular compounds are two nonmetals. Prefixes state how many atoms of each element are present, because the same two elements can combine in more than one ratio. Example: CO2 is carbon dioxide."},
+{n:"8",q:"Give the correct chemical formula for copper(II) sulfate. (2 marks)\nA. CuSO4\nB. Cu2SO4\nC. Cu(SO4)2\nD. Cu2(SO4)3",a:"A, CuSO4. The Roman numeral says copper is 2 plus, and sulfate is 2 minus, so one of each gives a neutral compound."}
+]},
+{sec:"Section C. Chemical reactions (10 marks)",items:[
+{n:"9",q:"Which statement describes the law of conservation of mass? (1 mark)\nA. Mass is lost as gas escapes during a reaction\nB. The total mass of the products equals the total mass of the reactants\nC. Mass increases when a compound decomposes\nD. Only solids keep their mass in a reaction",a:"B. Atoms are rearranged in a reaction, never created or destroyed, which is why chemical equations have to balance."},
+{n:"10",q:"Balance the following reactions and give the type of reaction. (4 marks)\na) Mg + O2 gives MgO\nb) C3H8 + O2 gives CO2 + H2O\nc) Zn + HCl gives ZnCl2 + H2\nd) H2O gives H2 + O2",a:"a) 2 Mg + O2 gives 2 MgO. Synthesis.\nb) C3H8 + 5 O2 gives 3 CO2 + 4 H2O. Combustion.\nc) Zn + 2 HCl gives ZnCl2 + H2. Single displacement.\nd) 2 H2O gives 2 H2 + O2. Decomposition."},
+{n:"11",q:"A strip of copper is placed in silver nitrate solution. (3 marks)\na) Predict the products and write the balanced equation.\nb) Name the type of reaction.\nc) Explain why the reaction happens.",a:"a) Cu + 2 AgNO3 gives Cu(NO3)2 + 2 Ag.\nb) Single displacement.\nc) Copper is more reactive than silver, so it takes silver's place in the compound. Copper forms a 2 plus ion, so it needs two nitrate ions, which frees two silver atoms that deposit as solid silver."},
+{n:"12",q:"What is the difference between complete and incomplete combustion, and what extra products does incomplete combustion give? (2 marks)",a:"Complete combustion happens when oxygen is plentiful. The fuel burns fully to carbon dioxide and water and releases the most energy.\nIncomplete combustion happens when oxygen is limited. Along with carbon dioxide and water it produces carbon monoxide, a poisonous gas, and carbon as soot, and it releases less energy."}
+]},
+{sec:"Section D. Acids, bases and solutions (10 marks)",items:[
+{n:"13",q:"Solution A has a pH of 3 and solution B has a pH of 6. (2 marks)\na) Which solution is more acidic?\nb) How many times higher is the concentration of hydrogen ions in that solution?",a:"a) Solution A, because the lower the pH the more acidic the solution.\nb) 1000 times. The pH scale is logarithmic, so three units apart is 10 times 10 times 10."},
+{n:"14",q:"Give two properties of acids and two properties of bases, and state what each does to litmus paper. (4 marks)",a:"Acids: taste sour, have a pH below 7, conduct electricity in solution, and react with active metals to release hydrogen gas. They turn blue litmus red.\nBases: feel slippery, have a pH above 7, conduct electricity in solution, and react with acids to form a salt and water. They turn red litmus blue."},
+{n:"15",q:"Hydrochloric acid reacts with sodium hydroxide. (4 marks)\na) Write the balanced equation.\nb) Name the type of reaction.\nc) Name the salt produced.\nd) State the pH of the solution when equal amounts of equally strong acid and base are mixed.",a:"a) HCl + NaOH gives NaCl + H2O.\nb) Neutralization, which is a double displacement reaction.\nc) Sodium chloride.\nd) pH 7, neutral, because all of the hydrogen ions and hydroxide ions have combined to form water."}
+]}
+];
+
+const REVIEWSET=[
 {sec:"Section A. Biology (10 marks)",items:[
-{n:"1",q:"Name three organelles found in plant cells but not in most animal cells and describe the role of each. (3 marks)",a:"Cell wall: a rigid layer outside the cell membrane that supports the cell and keeps its shape.\nChloroplast: contains chlorophyll and carries out photosynthesis.\nLarge central vacuole: stores water and nutrients and creates the turgor pressure that keeps the plant firm."},
-{n:"2",q:"In which stage of mitosis are chromosomes aligned at the equator of the cell? (1 mark)\nA. Prophase\nB. Metaphase\nC. Anaphase\nD. Telophase",a:"B, metaphase. The chromosomes line up along the metaphase plate before the spindle fibres pull them to opposite poles."},
-{n:"3",q:"Describe how the circulatory, respiratory and digestive systems interact to provide the materials for cellular respiration. (3 marks)",a:"The digestive system breaks food down into glucose, which is absorbed into the blood through the small intestine.\nThe respiratory system brings in oxygen, which diffuses across the alveoli into the blood.\nThe circulatory system carries that glucose and oxygen to every cell for cellular respiration, then carries the carbon dioxide and water waste back to the lungs and kidneys."},
-{n:"4",q:"A scientist is examining cells under a microscope. There are 200 cells and 150 of these are in interphase. (3 marks)\na) What percentage of cells are in interphase?\nb) If the cell cycle takes 24 hours, calculate the amount of time spent in interphase.\nc) Why is the majority of the cell cycle spent in interphase?",a:"a) 150 divided by 200 equals 0.75, which is 75 percent.\nb) 0.75 times 24 hours equals 18 hours.\nc) Interphase is when the cell does nearly all of its work. It grows, carries out its normal functions, builds proteins and organelles, and copies its DNA so each daughter cell gets a full set. Division itself is a short final step by comparison."}
+{n:"1",q:"Name three organelles found in plant cells but not in most animal cells and describe the role of each. (3 marks)",a:"Cell wall: supports the cell and keeps its shape. Chloroplast: holds chlorophyll and carries out photosynthesis. Large central vacuole: stores water and nutrients and provides turgor pressure."},
+{n:"2",q:"In which stage of mitosis are chromosomes aligned at the equator of the cell? (1 mark)",a:"B, metaphase."},
+{n:"3",q:"Describe how the circulatory, respiratory and digestive systems interact to provide the materials for cellular respiration. (3 marks)",a:"Digestion breaks food into glucose absorbed through the small intestine, the lungs take in oxygen that diffuses across the alveoli into the blood, and the circulatory system delivers both to the cells and carries the waste away."},
+{n:"4",q:"200 cells, 150 in interphase, cycle of 24 hours. (3 marks)",a:"a) 75 percent. b) 18 hours. c) Interphase covers growth, normal function and DNA copying, which takes far longer than division."}
 ]},
 {sec:"Section B. Physics (10 marks)",items:[
-{n:"5",q:"Which electromagnetic wave has the greatest frequency? (1 mark)\nA. Radio waves\nB. Infrared waves\nC. Visible light\nD. Gamma rays",a:"D, gamma rays. They sit at the top of the electromagnetic spectrum with the shortest wavelength, the highest frequency and the most energy."},
-{n:"6",q:"An object is placed 30 cm in front of a converging lens whose focal length is 10 cm. (4 marks)\na) Calculate the image distance.\nb) Calculate the magnification.\nc) Describe the image using the SALT characteristics.",a:"a) 1 over f equals 1 over do plus 1 over di, so 1 over di equals 1 over 10 minus 1 over 30, which is 1 over 15. The image distance is 15 cm.\nb) m equals minus di over do, which is minus 15 over 30, giving minus 0.5.\nc) Size: smaller, half the height of the object. Attitude: inverted. Location: on the opposite side of the lens, between F and 2F. Type: real, so it can be projected on a screen."},
-{n:"7",q:"Light passes from air into glass. The refractive index for glass is 1.50. (3 marks)\na) In what direction will the light bend relative to the normal?\nb) Calculate the speed of light in the glass.\nc) Explain why refraction happens.",a:"a) Toward the normal, because glass is the denser medium and the light slows down.\nb) v equals c over n, so 3.00 times 10 to the 8 divided by 1.50 gives 2.00 times 10 to the 8 m/s.\nc) Light travels at different speeds in different media. When the wave front meets the boundary at an angle, one side enters the new medium and changes speed before the other side does, which swings the wave front around and changes the direction of travel."},
-{n:"8",q:"What is the difference between myopia and hyperopia? What type of lens is used to correct each condition? (2 marks)",a:"Myopia is nearsightedness. Distant objects focus in front of the retina, usually because the eyeball is too long, and it is corrected with a concave diverging lens.\nHyperopia is farsightedness. Near objects focus behind the retina, and it is corrected with a convex converging lens."}
+{n:"5",q:"Which electromagnetic wave has the greatest frequency? (1 mark)",a:"D, gamma rays."},
+{n:"6",q:"Object 30 cm in front of a converging lens of focal length 10 cm. (4 marks)",a:"a) di equals 15 cm. b) m equals minus 0.5. c) Smaller, inverted, between F and 2F on the far side, real."},
+{n:"7",q:"Light passes from air into glass of refractive index 1.50. (3 marks)",a:"a) Toward the normal. b) 2.00 times 10 to the 8 m/s. c) Light changes speed between media, and the wave front turns as one side slows first."},
+{n:"8",q:"Difference between myopia and hyperopia, and the lens for each. (2 marks)",a:"Myopia is nearsighted, image in front of the retina, concave lens. Hyperopia is farsighted, image behind the retina, convex lens."}
 ]},
-{sec:"Section C. Climate Change (10 marks)",items:[
-{n:"9",q:"Which of the following is an example of a positive feedback in climate change? (1 mark)\nA. Planting trees\nB. Ice melting and revealing a darker surface of the sea which absorbs more heat\nC. Use of renewable energy sources\nD. Decreased use of fossil fuels",a:"B. Melting ice exposes dark ocean, which absorbs more heat than the reflective ice did, which melts more ice. The effect reinforces itself, which is what makes it a positive feedback."},
-{n:"10",q:"Explain the difference between the natural and enhanced greenhouse effects. Give two human activities which cause the enhanced greenhouse effect. (3 marks)",a:"Natural greenhouse effect: gases such as water vapour, carbon dioxide and methane trap part of the infrared radiation leaving Earth, keeping the planet roughly 33 degrees Celsius warmer than it would otherwise be. Life depends on it.\nEnhanced greenhouse effect: human activity adds extra greenhouse gases to the atmosphere, so more heat is trapped and average global temperatures rise.\nTwo human causes: burning fossil fuels for electricity and transport, and deforestation, which removes the trees that would absorb carbon dioxide. Livestock farming and heavy industry also qualify."},
-{n:"11",q:"What are two reasons Canada has relatively high per capita greenhouse gas emissions? (2 marks)",a:"A cold climate and vast distances. Buildings need months of heating each year, and people and freight travel long distances, which burns a great deal of fuel.\nA resource based economy. Oil, gas and mining are energy intensive industries, and those emissions are divided among a comparatively small population, which drives the per person figure up."},
-{n:"12",q:"Compare nuclear energy and solar energy. Give one pro for each source and one con for each source. (4 marks)",a:"Nuclear pro: a steady, very large output around the clock with almost no greenhouse gas released while operating.\nNuclear con: radioactive waste that stays dangerous for thousands of years, plus high construction costs and accident risk.\nSolar pro: renewable and clean while operating, with low running costs once installed.\nSolar con: it only generates when the sun shines, so it needs storage or backup, and it takes up a large area."}
+{sec:"Section C. Climate change (10 marks)",items:[
+{n:"9",q:"Which is an example of a positive feedback in climate change? (1 mark)",a:"B, melting ice revealing darker sea that absorbs more heat."},
+{n:"10",q:"Natural versus enhanced greenhouse effect, plus two human causes. (3 marks)",a:"The natural effect traps some outgoing infrared and keeps Earth about 33 degrees warmer. The enhanced effect is the extra warming from gases humans add. Causes: burning fossil fuels and deforestation."},
+{n:"11",q:"Two reasons Canada has high per capita greenhouse gas emissions. (2 marks)",a:"Cold climate and long travel distances, and an energy intensive resource economy spread across a small population."},
+{n:"12",q:"Compare nuclear and solar energy, one pro and one con each. (4 marks)",a:"Nuclear: constant large output with almost no emissions, but long lived radioactive waste and high cost. Solar: renewable with low running costs, but it only works in sunlight and needs space and storage."}
 ]},
 {sec:"Section D. Chemistry (10 marks)",items:[
-{n:"13",q:"Give the correct chemical name or formula for each of the following. (4 marks)\na) FeCl3\nb) Calcium nitrate\nc) N2O4\nd) Aluminum oxide",a:"a) Iron(III) chloride. Three chloride ions carry 3 minus, so the iron ion must be 3 plus, and iron is multivalent so the charge goes in the name.\nb) Ca(NO3)2. Calcium is 2 plus and nitrate is 1 minus, so two nitrate ions are needed.\nc) Dinitrogen tetroxide. Two nonmetals, so prefixes are used.\nd) Al2O3. Aluminum is 3 plus and oxide is 2 minus, and crossing the charges gives Al2O3."},
-{n:"14",q:"Balance the following reactions and give the type of reaction. (4 marks)\na) Mg + O2 gives MgO\nb) C3H8 + O2 gives CO2 + H2O\nc) Zn + HCl gives ZnCl2 + H2\nd) H2O gives H2 + O2",a:"a) 2 Mg + O2 gives 2 MgO. Synthesis, since two elements combine into one compound.\nb) C3H8 + 5 O2 gives 3 CO2 + 4 H2O. Combustion, since a hydrocarbon burns in oxygen to give carbon dioxide and water.\nc) Zn + 2 HCl gives ZnCl2 + H2. Single displacement, since zinc replaces the hydrogen in the acid.\nd) 2 H2O gives 2 H2 + O2. Decomposition, since one compound breaks into two elements."},
-{n:"15",q:"Solution A has a pH of 3 and solution B has a pH of 6. (2 marks)\na) Which solution is more acidic?\nb) How many times higher is the concentration of hydrogen ions in that solution?",a:"a) Solution A, because the lower the pH, the more acidic the solution.\nb) 1000 times. The pH scale is logarithmic, so three units apart is 10 times 10 times 10."}
+{n:"13",q:"Names and formulas: FeCl3, calcium nitrate, N2O4, aluminum oxide. (4 marks)",a:"Iron(III) chloride, Ca(NO3)2, dinitrogen tetroxide, Al2O3."},
+{n:"14",q:"Balance and classify four reactions. (4 marks)",a:"2 Mg + O2 gives 2 MgO, synthesis. C3H8 + 5 O2 gives 3 CO2 + 4 H2O, combustion. Zn + 2 HCl gives ZnCl2 + H2, single displacement. 2 H2O gives 2 H2 + O2, decomposition."},
+{n:"15",q:"Solution A pH 3, solution B pH 6. (2 marks)",a:"a) Solution A. b) 1000 times higher."}
 ]}
 ];
 
 const GOAL=20;
-const SPACES=[];
-const order=["bio","phy","cli","che"];
-for(let i=1;i<=GOAL;i++){
-  let kind="normal";
-  if([5,11,17].includes(i))kind="gold";
-  if([3,9,15].includes(i))kind="event";
-  if([7,13,19].includes(i))kind="risk";
-  if(i===GOAL)kind="finish";
-  SPACES.push({n:i,u:order[(i-1)%4],kind});
-}
 const EVENTS=[
  {t:"Spilled reagent. Lose 2 spaces.",f:p=>{p.pos=Math.max(0,p.pos-2)}},
  {t:"Clean bench bonus. Move 2 spaces forward.",f:p=>{p.pos=Math.min(GOAL,p.pos+2)}},
@@ -293,8 +341,43 @@ const EVENTS=[
  {t:"Fume hood jam. Your streak resets.",f:p=>{p.streak=0}}
 ];
 
+let mode="chem", CARDS=CHEM, UNITS=CHEM_UNITS, SPACES=[];
 let players=1,P=[],turn=0,deck=[],card=null,running=false,wager=0,timerId=null,left=30,ac=null;
 const $=id=>document.getElementById(id);
+
+function buildSpaces(){
+  const order=Object.keys(UNITS);
+  SPACES=[];
+  for(let i=1;i<=GOAL;i++){
+    let kind="normal";
+    if([5,11,17].includes(i))kind="gold";
+    if([3,9,15].includes(i))kind="event";
+    if([7,13,19].includes(i))kind="risk";
+    if(i===GOAL)kind="finish";
+    SPACES.push({n:i,u:order[(i-1)%order.length],kind});
+  }
+}
+function buildLegend(){
+  const l=$('legend');l.innerHTML='';
+  Object.keys(UNITS).forEach(k=>{
+    const s=document.createElement('span');
+    s.innerHTML='<i class="kd" style="background:'+UNITS[k].c+'"></i>'+UNITS[k].name;
+    l.appendChild(s);
+  });
+  ['<span style="color:var(--gold)">Gold border, power up</span>','<span style="color:var(--cli)">Dashed, lab event</span>','<span style="color:var(--che)">Purple, wager</span>']
+    .forEach(h=>{const d=document.createElement('span');d.innerHTML=h;l.appendChild(d)});
+}
+function setMode(m){
+  mode=m;
+  CARDS=m==="chem"?CHEM:REVIEW;
+  UNITS=m==="chem"?CHEM_UNITS:REVIEW_UNITS;
+  $('mChem').setAttribute('aria-pressed',m==="chem");
+  $('mRev').setAttribute('aria-pressed',m!=="chem");
+  $('sub').textContent=m==="chem"
+    ?"Race the board, beat the clock, hold your streak. Every space pulls a question from the chemistry unit."
+    :"Race the board, beat the clock, hold your streak. Every space pulls a question from one of the four units.";
+  buildSpaces();buildLegend();resetAll();
+}
 
 function beep(freq,dur,type){
   try{
@@ -357,9 +440,17 @@ function drawBoard(hot){
   });
 }
 
+function shuffle(){deck=CARDS.map((c,i)=>i);for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}}
+
 $('p1').onclick=()=>{players=1;$('p1').setAttribute('aria-pressed','true');$('p2').setAttribute('aria-pressed','false');resetAll()};
 $('p2').onclick=()=>{players=2;$('p2').setAttribute('aria-pressed','true');$('p1').setAttribute('aria-pressed','false');resetAll()};
-$('start').onclick=()=>{running?doRoll():start()};$('again').onclick=start;$('reset').onclick=resetAll;
+$('mChem').onclick=()=>setMode("chem");
+$('mRev').onclick=()=>setMode("review");
+$('start').onclick=()=>{running?doRoll():start()};
+$('again').onclick=start;
+$('reset').onclick=resetAll;
+
+function setRoll(on){$('roll').disabled=!on;$('start').disabled=running?!on:false}
 
 function resetAll(){
   running=false;stopClock();
@@ -370,7 +461,6 @@ function resetAll(){
   $('status').textContent='Press start to begin.';
   drawBoard();drawHud();
 }
-function shuffle(){deck=CARDS.map((c,i)=>i);for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}}
 
 function start(){
   P=Array.from({length:players},newPlayer);turn=0;running=true;shuffle();
@@ -383,7 +473,8 @@ function start(){
 function useItem(i,idx){
   if(!running||i!==turn)return;
   const p=P[turn],it=p.items[idx];
-  if(it==='shield'){toast('Keep the shield for a wrong answer.');return}
+  if(it==='shield'){toast('Keep the shield. It absorbs a wrong answer on its own.');return}
+  if($('qbox').classList.contains('live')||$('wagerbox').classList.contains('live')){toast('Use that between turns, not in the middle of a question.');return}
   p.items.splice(idx,1);
   if(it==='boost'){p.pos=Math.min(GOAL,p.pos+3);toast('Boost used. Three spaces forward.')}
   if(it==='steal'){
@@ -393,7 +484,6 @@ function useItem(i,idx){
   beep(700,.1,'triangle');drawBoard(p.pos);drawHud();
 }
 
-function setRoll(on){$('roll').disabled=!on;$('start').disabled=running?!on:false}
 function doRoll(){
   if(!running)return;
   setRoll(false);
@@ -414,7 +504,6 @@ function landed(){
   if(s.kind==='event'){
     const ev=EVENTS[Math.floor(Math.random()*EVENTS.length)];
     ev.f(p);drawBoard(p.pos);drawHud();toast(ev.t);beep(260,.18,'sawtooth');
-    if(p.pos>=GOAL)return setTimeout(()=>ask(),900);
     return setTimeout(()=>ask(),1000);
   }
   if(s.kind==='risk'){
@@ -432,7 +521,8 @@ function unitOf(){const p=P[turn];return SPACES[Math.max(0,p.pos-1)].u}
 function pickCard(){
   const u=unitOf();
   let idx=deck.findIndex(i=>CARDS[i].u===u);
-  if(idx===-1){if(!deck.length)shuffle();idx=0}
+  if(idx===-1){shuffle();idx=deck.findIndex(i=>CARDS[i].u===u)}
+  if(idx===-1)idx=0;
   return CARDS[deck.splice(idx,1)[0]];
 }
 
@@ -444,20 +534,19 @@ function startClock(){
     left--;$('clock').textContent=left+'s';
     $('barfill').style.width=(left/30*100)+'%';
     if(left<=8)$('barfill').classList.add('low');
-    if(left<=0){stopClock();if(card.type==='mc')grade(false,null);else reveal(true)}
+    if(left<=0){stopClock();if(card.type==='mc')grade(false,null,false,true);else reveal(true)}
   },1000);
 }
 
 function ask(){
   if(!deck.length)shuffle();
   card=pickCard();
-  const p=P[turn];
-  $('qtag').textContent=UNITS[card.u].name+' . question '+card.ref+' . '+who(turn)+(wager?' . wager '+wager:'');
+  $('qtag').textContent=UNITS[card.u].name+' · question '+card.ref+' · '+who(turn)+(wager?' · wager '+wager:'');
   $('qtag').style.color=UNITS[card.u].c;
   $('qtext').textContent=card.q;
   const opts=$('opts');opts.innerHTML='';
   const fb=$('fb');fb.className='fb';fb.innerHTML='';
-  $('next').style.display='none';$('selfbtns').style.display='none';
+  $('next').style.display='none';$('selfbtns').style.display='none';$('selfbtns').innerHTML='';
   if(card.type==='mc'){
     card.o.forEach((text,i)=>{
       const b=document.createElement('button');
@@ -477,15 +566,17 @@ function ask(){
 
 function reveal(timeout){
   const fb=$('fb');
-  fb.innerHTML='<b>Model answer.</b>\n'+card.ans+(timeout?'\n\nTime ran out, so score yourself honestly.':'');
+  fb.innerHTML='<b>Model answer.</b>\n'+card.ans;
   fb.classList.add('show');
+  if(timeout){$('selfbtns').innerHTML='';return grade(false,null,true,true)}
   $('selfbtns').innerHTML='<button class="solid" id="gotit">I had that</button><button class="quiet" id="missed">I missed it</button>';
   $('gotit').onclick=()=>grade(true,null,true);
   $('missed').onclick=()=>grade(false,null,true);
 }
 
-function grade(correct,btn,selfScored){
+function grade(correct,btn,selfScored,timedOut){
   stopClock();
+  [...$('selfbtns').children].forEach(b=>{b.onclick=null;b.disabled=true});
   const p=P[turn];
   if(card.type==='mc'){
     [...$('opts').children].forEach(b=>{b.onclick=null;b.disabled=true});
@@ -508,20 +599,20 @@ function grade(correct,btn,selfScored){
       const pool=['shield','boost','steal'];
       const got=pool[Math.floor(Math.random()*pool.length)];
       p.items.push(got);
-      msg+=' Gold space, so you pick up a '+(got==='shield'?'shield':got==='boost'?'boost':'steal')+'.';
+      msg+=' Gold space, so you pick up a '+got+'.';
     }
   }else{
     beep(180,.25,'sawtooth');
     const shield=p.items.indexOf('shield');
     if(shield>-1){
       p.items.splice(shield,1);
-      msg='<b>Wrong, but your shield absorbs it.</b> You keep your space and your streak.';
+      msg=(timedOut?'<b>Time is up, but your shield absorbs it.</b>':'<b>Wrong, but your shield absorbs it.</b>')+' You keep your space and your streak.';
     }else{
       p.streak=0;
       const back=2+(wager*2);
       const was=p.pos;
       p.pos=Math.max(0,p.pos-back);
-      msg='<b>Not quite.</b> Back '+back+' spaces, from '+was+' to '+p.pos+'.';
+      msg=(timedOut?'<b>Time is up.</b>':'<b>Not quite.</b>')+' Back '+back+' spaces, from '+was+' to '+p.pos+'.';
     }
   }
   if(card.type==='mc')msg+='\n'+card.e;
@@ -554,25 +645,30 @@ function finish(i){
   }else{
     const o=P[(i+1)%2];
     $('wintitle').textContent='Player '+(i+1)+' reaches the end';
-    $('wintext').textContent='Player '+(i+1)+' finished with '+p.score+' points, best streak '+p.best+'.\nPlayer '+((i+1)%2+1)+' finished on space '+o.pos+' with '+o.score+' points.\nFirst to the end takes the board, but the higher score wins the bragging rights.';
+    $('wintext').textContent='Player '+(i+1)+' finished with '+p.score+' points, best streak '+p.best+'.\nPlayer '+((i+1)%2+1)+' finished on space '+o.pos+' with '+o.score+' points.';
   }
+  $('status').textContent='Game over. Press start for a new round.';
   $('win').classList.add('show');
   $('win').scrollIntoView({behavior:'smooth',block:'center'});
   drawHud();
 }
 
-FULLSET.forEach(sec=>{
-  const h=document.createElement('div');
-  h.className='secname';h.textContent=sec.sec;
-  $('keylist').appendChild(h);
-  sec.items.forEach(it=>{
-    const d=document.createElement('div');
-    d.className='qitem';
-    d.innerHTML='<b>'+it.n+'. </b>'+it.q+'\n<b>Answer:</b> '+it.a;
-    $('keylist').appendChild(d);
+function renderKey(set,target){
+  set.forEach(sec=>{
+    const h=document.createElement('div');
+    h.className='secname';h.textContent=sec.sec;
+    $(target).appendChild(h);
+    sec.items.forEach(it=>{
+      const d=document.createElement('div');
+      d.className='qitem';
+      d.innerHTML='<b>'+it.n+'. </b>'+it.q+'\n<b>Answer:</b> '+it.a;
+      $(target).appendChild(d);
+    });
   });
-});
-resetAll();
+}
+renderKey(CHEMSET,'keylist');
+renderKey(REVIEWSET,'revlist');
+buildSpaces();buildLegend();resetAll();
 </script>
 </body>
 </html>
